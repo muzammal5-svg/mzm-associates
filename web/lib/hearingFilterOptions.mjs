@@ -1,4 +1,4 @@
-export async function fetchHearingFilterOptions(client) {
+export async function fetchHearingFilterOptions(client, firmId) {
   const rows = [];
   const pageSize = 1000;
 
@@ -6,6 +6,7 @@ export async function fetchHearingFilterOptions(client) {
     const { data, error } = await client
       .from("v_cause_list")
       .select("hearing_court_no,hearing_judge,case_type_id,case_type_name")
+      .eq("firm_id", firmId)
       .range(from, from + pageSize - 1);
     if (error) throw error;
     rows.push(...(data ?? []));

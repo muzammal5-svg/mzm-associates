@@ -84,7 +84,7 @@ function EditCasePage() {
       case_ref_no:    c.case_ref_no,
       plaintiff_name: c.plaintiff_name,
       defendant_name: c.defendant_name,
-      From:           String((c as any).representing ?? c.From ?? "Plaintiff"),
+      From:           String(c.representing ?? c.From ?? "Plaintiff"),
       case_type_id:   c.case_type_id,
       offence:        c.offence ?? "",
       court_no:       c.court_no ?? "",

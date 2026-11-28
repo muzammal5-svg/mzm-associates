@@ -224,6 +224,7 @@ export type Database = {
           offence?: string | null
           outcome?: Database["public"]["Enums"]["case_outcome"] | null
           plaintiff_name?: string
+          representing?: string
           From?: string
           status?: Database["public"]["Enums"]["case_status"]
           updated_at?: string
@@ -1120,6 +1121,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      decide_case_from_hearing: {
+        Args: {
+          p_case_id: string
+          p_court_no?: string | null
+          p_current_proceeding?: string
+          p_hearing_date?: string
+          p_hearing_id?: string | null
+          p_judge_name?: string | null
+          p_outcome?: Database["public"]["Enums"]["case_outcome"] | null
+          p_serial_no?: string | null
+        }
+        Returns: string
       }
       reopen_case: {
         Args: { p_case_id: string; p_reason: string }

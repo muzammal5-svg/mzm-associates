@@ -88,6 +88,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: BRAND.shortName },
+  other: { "mobile-web-app-capable": "yes" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

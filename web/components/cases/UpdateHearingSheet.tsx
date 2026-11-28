@@ -9,22 +9,25 @@ import { CalendarPlus }     from "lucide-react";
 
 import { BottomSheet, Modal } from "@/components/ui/Modal";
 import { Input }              from "@/components/ui/Input";
+import { Select }             from "@/components/ui/Select";
 import { DatePicker }         from "@/components/ui/DatePicker";
 import { Textarea }           from "@/components/ui/Textarea";
 import { Button }             from "@/components/ui/Button";
 import { MutatingButton }     from "@/components/shared/MutatingButton";
 import { useToast }           from "@/components/ui/Toast";
 import { useUpdateHearing }   from "@/hooks/useHearings";
-import { supabaseRaw }        from "@/lib/supabase/client";
+import {
+  getHearingSaveErrorDetail,
+  HearingDecisionFallbackError,
+} from "@/lib/hearingErrors";
 import type { CauseListRow }  from "@/types/supabase";
+import { todayKarachi } from "@/lib/utils";
 
 const schema = z.object({
   current_proceeding: z.string().min(1, "Required — describe what happened today"),
   serial_no:          z.string().optional(),
-  next_date:          z
-    .string()
-    .min(1, "Next date is required")
-    .refine(v => /^\d{4}-\d{2}-\d{2}$/.test(v), { message: "Enter a valid date" }),
+  decision_status:    z.enum(["running", "decided_won", "decided", "decided_lost"]),
+  next_date:          z.string().optional(),
   next_proceeding:    z.string().optional(),
   judge_change:       z.string().optional(),
   court_change:       z.string().optional(),
@@ -60,22 +63,40 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
   const update      = useUpdateHearing();
   const currentHearingDate = row?.hearing_date;
   const formSchema = useMemo(
-    () => schema.refine(
-      data => !currentHearingDate || data.next_date > currentHearingDate,
-      { path: ["next_date"], message: "Next date must be after the current hearing date" }
-    ),
+    () => schema.superRefine((data, ctx) => {
+      if (data.decision_status !== "running") return;
+      if (!data.next_date || !/^\d{4}-\d{2}-\d{2}$/.test(data.next_date)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["next_date"],
+          message: "Enter a valid next date",
+        });
+      } else if (currentHearingDate && data.next_date <= currentHearingDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["next_date"],
+          message: "Next date must be after the current hearing date",
+        });
+      }
+    }),
     [currentHearingDate]
   );
 
   const {
-    register, handleSubmit, reset,
+    register, handleSubmit, reset, watch,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(formSchema) });
+  } = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: { decision_status: "running" },
+  });
+  const decisionStatus = watch("decision_status");
+  const isDeciding = decisionStatus !== "running";
 
   useEffect(() => {
     if (!row?.case_id) return;
     reset({
       serial_no:     row.serial_no ?? "",
+      decision_status: "running",
       judge_change:  row.hearing_judge ?? row.case_judge ?? "",
       court_change:  row.hearing_court_no ?? row.case_court_no ?? "",
     });
@@ -84,35 +105,41 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
   async function onSubmit(data: FormData) {
     if (!row?.case_id || !row?.firm_id) return;
     try {
-      if (row.hearing_id) {
-        await update.mutateAsync({
-          currentHearingId:  row.hearing_id,
-          caseId:            row.case_id,
-          currentProceeding: data.current_proceeding,
-          serialNo:          data.serial_no || undefined,
-          nextDate:          data.next_date,
-          nextProceeding:    data.next_proceeding || undefined,
-          judgeChange:       data.judge_change || undefined,
-          courtChange:       data.court_change || undefined,
-        });
+      await update.mutateAsync({
+        currentHearingId: row.hearing_id ?? undefined,
+        caseId: row.case_id,
+        hearingDate: row.hearing_date ?? todayKarachi(),
+        currentProceeding: data.current_proceeding,
+        serialNo: data.serial_no || undefined,
+        nextDate: data.next_date || undefined,
+        nextProceeding: data.next_proceeding || undefined,
+        judgeChange: data.judge_change || undefined,
+        courtChange: data.court_change || undefined,
+        decisionStatus: data.decision_status,
+      });
+
+      if (data.decision_status !== "running") {
+        toast.success(
+          t("common.caseDecided"),
+          t("common.movedToDecided", { ref: row.case_ref_no || `${row.plaintiff_name} vs ${row.defendant_name}` })
+        );
       } else {
-        const { error } = await supabaseRaw.from("hearings").insert({
-          case_id:            row.case_id,
-          firm_id:            row.firm_id,
-          serial_no:          data.serial_no || null,
-          current_proceeding: data.current_proceeding,
-          next_date:          data.next_date,
-          next_proceeding:    data.next_proceeding || null,
-          judge_name:         data.judge_change || row.case_judge || null,
-          court_no:           data.court_change || row.case_court_no || null,
-          hearing_date:       new Date().toISOString().split("T")[0],
-        });
-        if (error) throw error;
+        toast.success(t("common.updated"), t("common.newHearingRow"));
       }
-      toast.success(t("common.updated"), t("common.newHearingRow"));
       onClose();
     } catch (err: unknown) {
-      toast.error(t("common.error"), err instanceof Error ? err.message : t("common.saveFailed"));
+      if (process.env.NODE_ENV === "development") {
+        console.error("[UpdateHearing] Save failed:", err);
+      }
+      const detail = getHearingSaveErrorDetail(err);
+      const message = err instanceof HearingDecisionFallbackError
+        ? err.reason === "case"
+          ? t("hearings.decisionFallbackCaseFailed")
+          : t("hearings.decisionFallbackRemindersFailed")
+        : process.env.NODE_ENV === "development" && detail
+          ? `${t("hearings.updateSaveFailed")} ${t("hearings.updateSaveFailedDetail", { detail })}`
+          : t("hearings.updateSaveFailed");
+      toast.error(t("common.error"), message);
     }
   }
 
@@ -138,7 +165,7 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
       />
 
       <Textarea
-        label={`${t("hearings.currentProceeding")} *`}
+        label={`${isDeciding ? t("hearings.finalDecisionNotes") : t("hearings.currentProceeding")} *`}
         rows={3}
         placeholder={t("common.currentProceedingPlaceholder")}
         error={errors.current_proceeding?.message}
@@ -146,19 +173,34 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
         {...register("current_proceeding")}
       />
 
-      <DatePicker
-        label={`${t("hearings.nextDate")} *`}
-        error={errors.next_date?.message}
-        required
-        {...register("next_date")}
+      <Select
+        label={t("hearings.caseDecisionStatus")}
+        options={[
+          { value: "running", label: t("hearings.runningOngoing") },
+          { value: "decided_won", label: t("hearings.decidedInOurFavor") },
+          { value: "decided", label: t("hearings.decided") },
+          { value: "decided_lost", label: t("hearings.decidedAgainst") },
+        ]}
+        {...register("decision_status")}
       />
 
-      <Textarea
-        label={t("hearings.nextProceeding")}
-        rows={2}
-        placeholder={t("common.nextProceedingPlaceholder")}
-        {...register("next_proceeding")}
-      />
+      {!isDeciding && (
+        <>
+          <DatePicker
+            label={`${t("hearings.nextDate")} *`}
+            error={errors.next_date?.message}
+            required
+            {...register("next_date")}
+          />
+
+          <Textarea
+            label={t("hearings.nextProceeding")}
+            rows={2}
+            placeholder={t("common.nextProceedingPlaceholder")}
+            {...register("next_proceeding")}
+          />
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Input
@@ -180,7 +222,7 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
       </div>
 
       <p className="text-[11px] text-amber-800 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2.5 leading-relaxed">
-        {t("common.hearingUpdateNote")}
+        {isDeciding ? t("hearings.decidingNote") : t("common.hearingUpdateNote")}
       </p>
 
       <div className="flex gap-3">

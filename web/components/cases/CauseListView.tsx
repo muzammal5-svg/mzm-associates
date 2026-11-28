@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link                  from "next/link";
+import { useRouter }         from "next/navigation";
 import { useTranslation }    from "react-i18next";
 import { Edit2, ChevronRight, ChevronLeft, Gavel, CalendarPlus, Calendar } from "lucide-react";
 
@@ -13,17 +14,16 @@ import { SkeletonCard }      from "@/components/ui/Skeleton";
 import { Button }            from "@/components/ui/Button";
 import { useMutationLock }   from "@/components/shared/MutatingButton";
 import { UpdateHearingSheet } from "./UpdateHearingSheet";
-import { QuickEditSheet }    from "./QuickEditSheet";
 import { useCauseList, type CauseListFilter } from "@/hooks/useHearings";
 import { fmtDate, isUrdu }   from "@/lib/utils";
 import type { CauseListRow } from "@/types/supabase";
 
 // ─── Mobile card ──────────────────────────────────────────────────────────────
 function CauseCard({
-  row, onQuickEdit, onUpdateHearing,
+  row, onEdit, onUpdateHearing,
 }: {
   row: CauseListRow;
-  onQuickEdit?: (r: CauseListRow) => void;
+  onEdit?: (r: CauseListRow) => void;
   onUpdateHearing?: (r: CauseListRow) => void;
 }) {
   const { t } = useTranslation();
@@ -42,10 +42,10 @@ function CauseCard({
           </div>
         </div>
         <div className="flex gap-1">
-          {onQuickEdit && (
-            <button onClick={() => onQuickEdit(row)} {...lock}
+          {onEdit && (
+            <button onClick={() => onEdit(row)} {...lock}
               className="w-7 h-7 flex items-center justify-center rounded-lg text-navy-400 hover:bg-navy-50 hover:text-gold transition-colors disabled:opacity-40"
-              aria-label={t("common.quickEdit")}
+              aria-label={t("common.edit")}
             >
               <Edit2 className="w-3.5 h-3.5" />
             </button>
@@ -117,10 +117,10 @@ function CauseCard({
 
 // ─── Desktop table row ────────────────────────────────────────────────────────
 function TableRow({
-  row, onQuickEdit, onUpdateHearing,
+  row, onEdit, onUpdateHearing,
 }: {
   row: CauseListRow;
-  onQuickEdit?: (r: CauseListRow) => void;
+  onEdit?: (r: CauseListRow) => void;
   onUpdateHearing?: (r: CauseListRow) => void;
 }) {
   const { t } = useTranslation();
@@ -183,10 +183,10 @@ function TableRow({
       </td>
       <td className="px-3.5 py-3.5">
         <div className="flex items-center gap-1.5 justify-end">
-          {onQuickEdit && (
-            <button onClick={() => onQuickEdit(row)} {...lock}
+          {onEdit && (
+            <button onClick={() => onEdit(row)} {...lock}
               className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-gold hover:bg-gold/10 transition-colors disabled:opacity-40"
-              aria-label={t("common.quickEdit")}
+              aria-label={t("common.edit")}
             >
               <Edit2 className="w-3.5 h-3.5" />
             </button>
@@ -247,7 +247,7 @@ function Pagination({ page, totalPages, onChange }: {
 export interface CauseListViewProps {
   filter:          CauseListFilter;
   onPageChange?:   (p: number) => void;
-  showQuickEdit?:  boolean;   // inline serial/proceeding edit
+  showEdit?:       boolean;
   showUpdateHearing?: boolean; // full update hearing flow
   emptyMessage?:   string;
   autoOpenUpdateCaseId?: string | null;
@@ -257,18 +257,21 @@ export interface CauseListViewProps {
 export function CauseListView({
   filter,
   onPageChange,
-  showQuickEdit    = false,
+  showEdit         = false,
   showUpdateHearing = true,
   emptyMessage,
   autoOpenUpdateCaseId,
   className,
 }: CauseListViewProps) {
   const { t } = useTranslation();
+  const router = useRouter();
   const { data, isLoading, isError, refetch } = useCauseList(filter);
 
-  const [quickEditRow,   setQuickEditRow]   = useState<CauseListRow | null>(null);
   const [updateHearingRow, setUpdateHearingRow] = useState<CauseListRow | null>(null);
   const autoOpenedCaseId = useRef<string | null>(null);
+  const editCase = (row: CauseListRow) => {
+    if (row.case_id) router.push(`/cases/new?editId=${encodeURIComponent(row.case_id)}`);
+  };
 
   useEffect(() => {
     if (!autoOpenUpdateCaseId) {
@@ -310,7 +313,7 @@ export function CauseListView({
           <CauseCard
             key={row.hearing_id ?? row.case_id}
             row={row}
-            onQuickEdit={showQuickEdit ? setQuickEditRow : undefined}
+            onEdit={showEdit ? editCase : undefined}
             onUpdateHearing={showUpdateHearing ? setUpdateHearingRow : undefined}
           />
         ))}
@@ -333,7 +336,7 @@ export function CauseListView({
               <TableRow
                 key={row.hearing_id ?? row.case_id}
                 row={row}
-                onQuickEdit={showQuickEdit ? setQuickEditRow : undefined}
+                onEdit={showEdit ? editCase : undefined}
                 onUpdateHearing={showUpdateHearing ? setUpdateHearingRow : undefined}
               />
             ))}
@@ -344,10 +347,6 @@ export function CauseListView({
       <Pagination page={page} totalPages={totalPages} onChange={p => onPageChange?.(p)} />
 
       {/* Sheets */}
-      <QuickEditSheet
-        row={quickEditRow}
-        onClose={() => setQuickEditRow(null)}
-      />
       <UpdateHearingSheet
         row={updateHearingRow}
         onClose={() => setUpdateHearingRow(null)}

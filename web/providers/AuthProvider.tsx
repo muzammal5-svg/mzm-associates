@@ -2,8 +2,9 @@
 
 import {
   createContext, useContext, useEffect,
-  useState, useCallback, type ReactNode,
+  useState, useCallback, useRef, type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase, IS_SUPABASE_CONFIGURED } from "@/lib/supabase/client";
@@ -44,6 +45,10 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t }         = useTranslation();
+  const queryClient   = useQueryClient();
+  const authUserId    = useRef<string | null>(null);
+  const tenantScope   = useRef<string | null>(null);
+  const activeFirmId  = useRef<string | null>(null);
   const [user,        setUser]        = useState<User    | null>(null);
   const [session,     setSession]     = useState<Session | null>(null);
   const [profile,     setProfile]     = useState<Profile | null>(null);
@@ -52,6 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoading, setProfileLoading] = useState(IS_SUPABASE_CONFIGURED);
   const [unreadCount, setUnreadCount] = useState(0);
   const [reminderCount, setReminderCount] = useState(0);
+
+  const switchAuthIdentity = useCallback((userId: string | null) => {
+    if (authUserId.current === userId) return;
+    queryClient.clear();
+    authUserId.current = userId;
+    tenantScope.current = null;
+    activeFirmId.current = null;
+    setUnreadCount(0);
+    setReminderCount(0);
+  }, [queryClient]);
 
   // ── Fetch profile row ────────────────────────────────────────────────────
   const fetchProfile = useCallback(async (userId: string) => {
@@ -66,42 +81,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!data) throw new Error("The signed-in user has no profile.");
       const profileData = data as import("@/types/supabase").Profile | null;
       if (profileData) {
+        if (authUserId.current !== userId) return;
+        const nextTenantScope = `${userId}:${profileData.firm_id ?? ""}`;
+        if (tenantScope.current && tenantScope.current !== nextTenantScope) {
+          queryClient.clear();
+        }
+        tenantScope.current = nextTenantScope;
+        activeFirmId.current = profileData.firm_id;
         setProfile(profileData);
-        const { data: firmData, error: firmError } = await supabase
-          .from("firms")
-          .select("*")
-          .eq("id", profileData.firm_id)
-          .single();
-        if (firmError) throw firmError;
-        setFirm((firmData as import("@/types/supabase").Firm | null) ?? null);
+        if (profileData.firm_id) {
+          const { data: firmData, error: firmError } = await supabase
+            .from("firms")
+            .select("*")
+            .eq("id", profileData.firm_id)
+            .single();
+          if (firmError) throw firmError;
+          if (authUserId.current === userId) {
+            setFirm((firmData as import("@/types/supabase").Firm | null) ?? null);
+          }
+        } else {
+          setFirm(null);
+        }
       }
     } catch (error) {
-      setProfile(null);
-      setFirm(null);
+      if (authUserId.current === userId) {
+        activeFirmId.current = null;
+        setProfile(null);
+        setFirm(null);
+      }
       throw error;
     } finally {
-      setProfileLoading(false);
+      if (authUserId.current === userId) setProfileLoading(false);
     }
-  }, []);
+  }, [queryClient]);
 
   // ── Fetch unread notification count ──────────────────────────────────────
   const refreshCounts = useCallback(async () => {
     if (!IS_SUPABASE_CONFIGURED) return;
+    const userId = authUserId.current;
+    const firmId = activeFirmId.current;
+    if (!userId || !firmId) {
+      setUnreadCount(0);
+      setReminderCount(0);
+      return;
+    }
     try {
       const [{ count: unread, error: notificationsError }, { count: upcoming, error: remindersError }] = await Promise.all([
         supabase
         .from("notifications")
         .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("firm_id", firmId)
         .eq("is_read", false),
         supabase
         .from("reminders")
         .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("firm_id", firmId)
         .eq("status", "upcoming"),
       ]);
       if (notificationsError) console.error("[notifications] count:", notificationsError.message);
       if (remindersError) console.error("[reminders] count:", remindersError.message);
-      setUnreadCount(unread ?? 0);
-      setReminderCount(upcoming ?? 0);
+      if (authUserId.current === userId) {
+        setUnreadCount(unread ?? 0);
+        setReminderCount(upcoming ?? 0);
+      }
     } catch (error) {
       console.error("[notifications] refresh counts:", error);
     }
@@ -168,6 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
+        switchAuthIdentity(data.session?.user?.id ?? null);
         setSession(data.session);
         setUser(data.session?.user ?? null);
         if (data.session?.user) {
@@ -190,6 +235,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
+        switchAuthIdentity(newSession?.user?.id ?? null);
         setSession(newSession);
         setUser(newSession?.user ?? null);
         if (newSession?.user) {
@@ -212,7 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     return () => subscription.unsubscribe();
-  }, [fetchProfile, refreshCounts, registerDeviceToken]);
+  }, [fetchProfile, refreshCounts, registerDeviceToken, switchAuthIdentity]);
 
   // ── Poll unread count every 60 s when user is active ─────────────────────
   useEffect(() => {
@@ -242,6 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, refreshCounts]);
 
   const signOut = useCallback(async () => {
+    switchAuthIdentity(null);
     try {
       await revokeCurrentDevice();
     } catch (e) {
@@ -253,7 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirm(null);
     setUnreadCount(0);
     setReminderCount(0);
-  }, [user, removeDeviceToken]);
+  }, [user, removeDeviceToken, switchAuthIdentity]);
 
   // ── Device session limit watchdog (Max 2 concurrent devices per account) ────
   useEffect(() => {

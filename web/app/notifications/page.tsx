@@ -29,22 +29,25 @@ const FILTERS = [
 function NotificationsPage() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all");
-  const { user, refreshCounts } = useAuth();
+  const { user, profile, profileLoading, refreshCounts } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["notifications", user?.id],
+    queryKey: ["notifications", user?.id, firmId],
     queryFn: async () => {
       const { data: rows, error } = await db.notifications()
         .select("*")
+        .eq("user_id", user!.id)
+        .eq("firm_id", firmId!)
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
       return (rows as Notification[]) ?? [];
     },
-    enabled: !!user,
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 30_000,
   });
 
@@ -99,6 +102,7 @@ function NotificationsPage() {
         .from("hearings")
         .select("case_id")
         .eq("id", item.ref_id)
+        .eq("firm_id", firmId ?? "")
         .maybeSingle();
       if (error) {
         toast.error(t("notifications.hearingError"), error.message);

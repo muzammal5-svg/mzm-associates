@@ -316,7 +316,7 @@ function CaseActionsMenu({
                     className="flex items-center gap-2.5 px-4 py-3 text-sm text-navy hover:bg-navy-50 transition-colors">
                     <CalendarPlus className="w-4 h-4 text-navy-400" /> {t("common.updateHearing")}
                   </Link>
-                  <Link href={`/cases/edit?id=${caseId}`} onClick={() => setOpen(false)}
+                  <Link href={`/cases/new?editId=${caseId}`} onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-4 py-3 text-sm text-navy hover:bg-navy-50 transition-colors">
                     <Edit className="w-4 h-4 text-navy-400" /> {t("common.edit")}
                   </Link>

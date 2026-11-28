@@ -22,6 +22,7 @@ import { PK_CITY_OPTIONS }  from "@/lib/cities";
 import { formatCnic, normalisePhone } from "@/lib/phone";
 import { checkDuplicates, useClient, useUpdateClient } from "@/hooks/useClients";
 import { useToast }         from "@/components/ui/Toast";
+import { useAuth }          from "@/providers/AuthProvider";
 import { clientStep1Schema, type ClientStep1Data } from "@/components/clients/clientSchema";
 import { useState, useCallback } from "react";
 
@@ -30,6 +31,7 @@ function EditClientPage() {
   const params   = useSearchParams();
   const router   = useRouter();
   const toast    = useToast();
+  const { profile } = useAuth();
   const id       = params.get("id") ?? "";
 
   const { data: client, isLoading, isError, refetch } = useClient(id || null);
@@ -74,7 +76,7 @@ function EditClientPage() {
     const vals = getValues();
     try {
       const { cnicMatch, phoneMatch } = await checkDuplicates(
-        vals.cnic ?? "", vals.phone, id
+        vals.cnic ?? "", vals.phone, profile?.firm_id ?? null, id
       );
       setDupWarning(
         cnicMatch  ? `Another client has this CNIC: ${cnicMatch.full_name}` :
@@ -84,7 +86,7 @@ function EditClientPage() {
     } catch (error) {
       toast.error(t("common.error"), error instanceof Error ? error.message : "Could not check for duplicates.");
     }
-  }, [getValues, id, toast, t]);
+  }, [getValues, id, profile?.firm_id, toast, t]);
 
   async function onSubmit(data: ClientStep1Data) {
     const phone    = normalisePhone(data.phone);

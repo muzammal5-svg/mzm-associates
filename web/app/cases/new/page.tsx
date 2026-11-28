@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useCallback, useEffect } from "react";
+import { Suspense, useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter }   from "next/navigation";
 import { useTranslation }               from "react-i18next";
 import { useForm, Controller }          from "react-hook-form";
@@ -18,13 +18,15 @@ import { DatePicker }          from "@/components/ui/DatePicker";
 import { Textarea }            from "@/components/ui/Textarea";
 import { Button }              from "@/components/ui/Button";
 import { QueryErrorState }  from "@/components/ui/QueryErrorState";
+import { PageLoader }      from "@/components/ui/LoadingSpinner";
 import { ClientSearchSelect }  from "@/components/cases/ClientSearchSelect";
 import { useAuth }             from "@/providers/AuthProvider";
 import { useToast }            from "@/components/ui/Toast";
 import { useCaseTypes }        from "@/hooks/useCaseTypes";
 import { useCourts }           from "@/hooks/useCourts";
 import { useClient }           from "@/hooks/useClients";
-import { useCreateCase, checkDuplicateRefNo } from "@/hooks/useCases";
+import { useCase, useCaseHearings, useCreateCase, useUpdateCase, checkDuplicateRefNo } from "@/hooks/useCases";
+import { useSaveCaseHearingDetails } from "@/hooks/useHearings";
 import { todayKarachi }        from "@/lib/utils";
 import {
   getPartyConfigForCaseType,
@@ -51,10 +53,7 @@ const schema = z.object({
   current_proceeding: z.string().max(2000).optional().or(z.literal("")),
   // First hearing
   serial_no:          z.string().max(20).optional().or(z.literal("")),
-  next_date:          z
-    .string()
-    .optional()
-    .refine(v => !v || v >= todayKarachi(), { message: "Next date cannot be in the past" }),
+  next_date:          z.string().optional(),
   next_proceeding:    z.string().max(500).optional().or(z.literal("")),
 });
 
@@ -85,30 +84,97 @@ function NewCasePage() {
   const toast       = useToast();
   const { profile } = useAuth();
 
+  const editCaseId = params.get("editId");
   const prefilledClientId = params.get("clientId");
-  const { data: prefilledClient, isError: clientError, refetch: refetchClient } = useClient(prefilledClientId);
+  const { data: editCase, isLoading: editCaseLoading, isError: editCaseError, refetch: refetchEditCase } = useCase(editCaseId);
+  const {
+    data: caseHearings = [],
+    isLoading: hearingsLoading,
+    isError: hearingsError,
+    refetch: refetchHearings,
+  } = useCaseHearings(editCaseId);
+  const latestHearing = caseHearings[0] ?? null;
 
   const { data: caseTypes = [], isError: caseTypesError, refetch: refetchCaseTypes }  = useCaseTypes();
   const { data: courts    = [], isError: courtsError, refetch: refetchCourts } = useCourts();
   const createCase                = useCreateCase();
+  const updateCase                = useUpdateCase(editCaseId ?? "");
+  const saveHearingDetails        = useSaveCaseHearingDetails();
 
-  const [selectedClient, setSelectedClient] = useState<Client | null>(
-    prefilledClient ?? null
-  );
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [customCols, setCustomCols] = useState<string[]>([]);
+  const prefillApplied = useRef<string | null>(null);
 
   const {
-    register, handleSubmit, watch, control, setValue,
+    register, handleSubmit, watch, control, setValue, reset, setError,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       From:            "Plaintiff",
       client_id:       prefilledClientId ?? "",
-      fresh_diary:     todayKarachi(),
+      fresh_diary:     editCaseId ? "" : todayKarachi(),
     },
   });
+
+  const clientId = watch("client_id");
+  const { data: prefilledClient, isLoading: clientLoading, isError: clientError, refetch: refetchClient } =
+    useClient(clientId || prefilledClientId);
+
+  const prevCaseTypeIdRef = useRef("");
+  useEffect(() => {
+    if (!editCaseId) {
+      const newModeKey = `new:${prefilledClientId ?? ""}`;
+      if (prefillApplied.current === newModeKey) return;
+      reset({
+        client_id: prefilledClientId ?? "",
+        case_ref_no: "",
+        plaintiff_name: "",
+        defendant_name: "",
+        From: "Plaintiff",
+        case_type_id: "",
+        offence: "",
+        court_no: "",
+        fresh_diary: todayKarachi(),
+        current_proceeding: "",
+        serial_no: "",
+        next_date: "",
+        next_proceeding: "",
+      });
+      setSelectedClient(null);
+      setCustomCols([]);
+      prevCaseTypeIdRef.current = "";
+      prefillApplied.current = newModeKey;
+      return;
+    }
+    if (!editCase || editCase.id !== editCaseId || hearingsLoading ||
+      prefillApplied.current === `edit:${editCaseId}`) return;
+
+    const sourceProceeding = latestHearing?.current_proceeding ?? editCase.description ?? "";
+    const proceedingParts = sourceProceeding.split("\n\n");
+    const currentProceeding = proceedingParts.shift() ?? "";
+
+    reset({
+      client_id: editCase.client_id,
+      case_ref_no: editCase.case_ref_no ?? "",
+      plaintiff_name: editCase.plaintiff_name,
+      defendant_name: editCase.defendant_name,
+      From: String(editCase.representing ?? "Plaintiff"),
+      case_type_id: editCase.case_type_id,
+      offence: editCase.offence ?? "",
+      court_no: latestHearing?.court_no ?? editCase.court_no ?? "",
+      fresh_diary: latestHearing?.hearing_date ??
+        (/^\d{4}-\d{2}-\d{2}$/.test(editCase.judge_name ?? "") ? editCase.judge_name! : ""),
+      current_proceeding: currentProceeding,
+      serial_no: latestHearing?.serial_no ?? "",
+      next_date: latestHearing?.next_date ?? "",
+      next_proceeding: latestHearing?.next_proceeding ?? "",
+    });
+    setCustomCols(proceedingParts.length ? [proceedingParts.join("\n\n")] : []);
+    prevCaseTypeIdRef.current = editCase.case_type_id;
+    prefillApplied.current = `edit:${editCaseId}`;
+  }, [editCaseId, prefilledClientId, editCase, hearingsLoading, latestHearing, reset]);
 
   const caseTypeId   = watch("case_type_id");
   const currentFrom  = watch("From");
@@ -121,7 +187,6 @@ function NewCasePage() {
   const fromSuggestions = getFromRoleSuggestions(selectedType?.name);
 
   // Track previous case type to intelligently remap From role and sync parties
-  const prevCaseTypeIdRef = { current: "" };
   useEffect(() => {
     if (!caseTypeId) return;
     const prevId = prevCaseTypeIdRef.current;
@@ -140,7 +205,7 @@ function NewCasePage() {
 
     // Auto-fill party name if client is selected
     const client = selectedClient ?? prefilledClient;
-    if (client?.full_name) {
+    if (!editCaseId && client?.full_name) {
       if (isSecondaryPartyRole(remapped)) {
         setValue("defendant_name", client.full_name, { shouldValidate: true });
         if (watch("plaintiff_name") === client.full_name) {
@@ -162,17 +227,22 @@ function NewCasePage() {
       return;
     }
     try {
-      const dup = await checkDuplicateRefNo(refNo);
+      const dup = await checkDuplicateRefNo(refNo, profile?.firm_id ?? null, editCaseId ?? undefined);
       setDupWarning(
         dup ? `Case "${dup.case_ref_no}" already exists: ${dup.plaintiff_name} vs ${dup.defendant_name}` : null
       );
     } catch (error) {
       toast.error(t("common.error"), error instanceof Error ? error.message : "Could not check the case reference.");
     }
-  }, [toast, t]);
+  }, [editCaseId, profile?.firm_id, toast, t]);
 
   async function onSubmit(data: FormData) {
     if (!profile) return;
+    if (!editCaseId && data.next_date && data.next_date < todayKarachi()) {
+      setError("next_date", { message: "Next date cannot be in the past" });
+      return;
+    }
+
     try {
       const refNo = (data.case_ref_no ?? "").trim();
       const customColsText = customCols.map(c => c.trim()).filter(Boolean);
@@ -186,6 +256,49 @@ function NewCasePage() {
         data.next_date?.trim() ||
         data.next_proceeding?.trim()
       );
+
+      if (editCaseId) {
+        if (!editCase) throw new Error("Case not found in your firm.");
+
+        const caseJudgeIsFreshDiary = /^\d{4}-\d{2}-\d{2}$/.test(editCase.judge_name ?? "");
+        await updateCase.mutateAsync({
+          client_id: data.client_id,
+          case_ref_no: refNo,
+          plaintiff_name: data.plaintiff_name.trim(),
+          defendant_name: data.defendant_name.trim(),
+          representing: data.From,
+          case_type_id: data.case_type_id,
+          offence: needsOffence ? (data.offence || null) : null,
+          court_no: data.court_no || null,
+          judge_name: caseJudgeIsFreshDiary || !editCase.judge_name
+            ? data.fresh_diary || null
+            : editCase.judge_name,
+          description: combinedProceeding || null,
+        });
+
+        const hasHearingDetails = Boolean(
+          data.serial_no?.trim() ||
+          data.current_proceeding?.trim() ||
+          data.next_date?.trim() ||
+          data.next_proceeding?.trim()
+        );
+        if (latestHearing || hasHearingDetails) {
+          await saveHearingDetails.mutateAsync({
+            caseId: editCaseId,
+            hearingId: latestHearing?.id,
+            hearingDate: data.fresh_diary || latestHearing?.hearing_date || todayKarachi(),
+            serialNo: data.serial_no ?? "",
+            currentProceeding: combinedProceeding,
+            nextDate: data.next_date ?? "",
+            nextProceeding: data.next_proceeding ?? "",
+            courtNo: data.court_no ?? "",
+          });
+        }
+
+        toast.success(t("common.caseUpdated"));
+        router.push(`/cases/view?id=${editCaseId}`);
+        return;
+      }
 
       const newCase = await createCase.mutateAsync({
         firm_id:        profile.firm_id,
@@ -223,8 +336,21 @@ function NewCasePage() {
   }));
   const courtOptions    = courts.map(c  => ({ value: c.name, label: c.name }));
 
+  if (editCaseId && (editCaseLoading || hearingsLoading || clientLoading)) {
+    return <AppShell showBack><PageLoader /></AppShell>;
+  }
+  if (editCaseId && editCaseError) {
+    return <AppShell showBack><QueryErrorState onRetry={() => void refetchEditCase()} /></AppShell>;
+  }
+  if (editCaseId && hearingsError) {
+    return <AppShell showBack><QueryErrorState onRetry={() => void refetchHearings()} /></AppShell>;
+  }
+  if (editCaseId && !editCase) {
+    return <AppShell showBack><p className="text-danger text-sm">{t("common.caseNotFound")}</p></AppShell>;
+  }
+
   return (
-    <AppShell pageTitle={t("cases.new")} showBack>
+    <AppShell pageTitle={editCaseId ? t("cases.edit") : t("cases.new")} showBack>
       {clientError && <QueryErrorState onRetry={() => void refetchClient()} />}
       {caseTypesError && <QueryErrorState onRetry={() => void refetchCaseTypes()} />}
       {courtsError && <QueryErrorState onRetry={() => void refetchCourts()} />}
@@ -244,7 +370,7 @@ function NewCasePage() {
                   onChange={c => {
                     setSelectedClient(c);
                     field.onChange(c?.id ?? "");
-                    if (c?.full_name) {
+                    if (!editCaseId && c?.full_name) {
                       const fromRole = watch("From") || "Plaintiff";
                       if (isSecondaryPartyRole(fromRole)) {
                         setValue("defendant_name", c.full_name, { shouldValidate: true });
@@ -355,7 +481,7 @@ function NewCasePage() {
 
                       // If client is selected, auto-fill appropriate party field
                       const client = selectedClient ?? prefilledClient;
-                      if (client?.full_name) {
+                      if (!editCaseId && client?.full_name) {
                         if (isSecondaryPartyRole(suggestion)) {
                           setValue("defendant_name", client.full_name, { shouldValidate: true });
                           if (watch("plaintiff_name") === client.full_name) {
@@ -472,7 +598,11 @@ function NewCasePage() {
           <Button type="button" variant="secondary" onClick={() => router.back()} className="flex-1">
             {t("common.cancel")}
           </Button>
-          <MutatingButton type="submit" loading={isSubmitting} className="flex-1">
+          <MutatingButton
+            type="submit"
+            loading={isSubmitting || createCase.isPending || updateCase.isPending || saveHearingDetails.isPending}
+            className="flex-1"
+          >
             {t("common.save")}
           </MutatingButton>
         </div>

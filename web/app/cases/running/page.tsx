@@ -217,7 +217,6 @@ function RunningCasesPage({ updateCaseId }: { updateCaseId: string | null }) {
         <CauseListView
           filter={filter}
           onPageChange={setPage}
-          showQuickEdit={false}
           showUpdateHearing
           autoOpenUpdateCaseId={updateCaseId}
           emptyMessage={t("cases.emptyRunningResults")}

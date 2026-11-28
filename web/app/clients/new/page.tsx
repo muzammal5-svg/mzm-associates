@@ -86,7 +86,7 @@ function AddClientPage() {
     if (!vals.cnic && !vals.phone) return;
     try {
       const { cnicMatch, phoneMatch } = await checkDuplicates(
-        vals.cnic ?? "", vals.phone
+        vals.cnic ?? "", vals.phone, profile?.firm_id ?? null
       );
       if (cnicMatch) {
         setDupWarning(`A client with this CNIC already exists: ${cnicMatch.full_name}`);
@@ -98,7 +98,7 @@ function AddClientPage() {
     } catch (error) {
       toast.error(t("common.error"), error instanceof Error ? error.message : "Could not check for duplicates.");
     }
-  }, [getValues, toast, t]);
+  }, [getValues, profile?.firm_id, toast, t]);
 
   // ── Step 1 submit → create client ────────────────────────────────────────
   async function onStep1Submit(data: ClientStep1Data) {

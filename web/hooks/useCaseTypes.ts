@@ -3,17 +3,22 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db, insert, update, supabaseRaw } from "@/lib/supabase/client";
 import type { CaseType } from "@/types/supabase";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function useCaseTypes() {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["case-types"],
+    queryKey: ["case-types", user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.caseTypes()
         .select("*")
+        .eq("firm_id", firmId!)
         .order("name", { ascending: true });
       if (error) throw error;
       return (data as CaseType[]) ?? [];
     },
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60 * 10,
   });
 }

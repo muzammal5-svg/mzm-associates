@@ -28,7 +28,8 @@ export type ReminderItem = Omit<Reminder, "case" | "hearing"> & {
 };
 
 export function useReminders() {
-  const { user } = useAuth();
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!user) return;
@@ -47,7 +48,7 @@ export function useReminders() {
   }, [user, queryClient]);
 
   return useQuery({
-    queryKey: ["reminders", user?.id],
+    queryKey: ["reminders", user?.id, firmId],
     queryFn: async () => {
       const { data, error } = await supabaseRaw
         .from("reminders")
@@ -57,12 +58,13 @@ export function useReminders() {
           hearing:hearings(next_date,judge_name,court_no)
         `)
         .eq("user_id", user!.id)
+        .eq("firm_id", firmId!)
         .order("remind_date", { ascending: true })
         .limit(300);
       if (error) throw error;
       return (data ?? []) as ReminderItem[];
     },
-    enabled: !!user,
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 30_000,
   });
 }

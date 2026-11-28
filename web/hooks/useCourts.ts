@@ -3,17 +3,22 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db, insert, supabaseRaw } from "@/lib/supabase/client";
 import type { Court } from "@/types/supabase";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function useCourts() {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["courts"],
+    queryKey: ["courts", user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.courts()
         .select("*")
+        .eq("firm_id", firmId!)
         .order("name", { ascending: true });
       if (error) throw error;
       return (data as Court[]) ?? [];
     },
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60 * 10,
   });
 }

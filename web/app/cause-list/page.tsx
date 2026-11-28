@@ -183,7 +183,7 @@ function CauseListPage() {
           <CauseListView
             filter={filter}
             onPageChange={setPage}
-            showQuickEdit
+            showEdit
             showUpdateHearing
             emptyMessage={isToday ? t("dashboard.noHearingsToday") : t("causeList.noHearingsOnDate", { date: fmtDate(date) })}
           />

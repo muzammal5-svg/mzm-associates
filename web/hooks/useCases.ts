@@ -3,7 +3,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db, insert, update, supabaseRaw } from "@/lib/supabase/client";
 import { todayKarachi } from "@/lib/utils";
-import type { Case, CaseStatus, CaseOutcome, CaseNote } from "@/types/supabase";
+import { useAuth } from "@/providers/AuthProvider";
+import type { Case, CaseStatus, CaseOutcome, CaseNote, TablesUpdate } from "@/types/supabase";
 
 // ─── List / filter ────────────────────────────────────────────────────────────
 
@@ -23,6 +24,8 @@ export interface CasesFilter {
 const PAGE_SIZE = 20;
 
 export function useCases(filter: CasesFilter = {}) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   const {
     status = "all", search = "", clientId, caseId, outcome = "",
     decisionYear = "", caseTypeId, courtNo = "", page = 1, pageSize = PAGE_SIZE,
@@ -31,7 +34,7 @@ export function useCases(filter: CasesFilter = {}) {
   const to   = from + pageSize - 1;
 
   return useQuery({
-    queryKey: ["cases", status, search, clientId, caseId, outcome, decisionYear, caseTypeId, courtNo, page, pageSize],
+    queryKey: ["cases", status, search, clientId, caseId, outcome, decisionYear, caseTypeId, courtNo, page, pageSize, user?.id ?? null, firmId],
     queryFn: async () => {
       let q = db.cases()
         .select(
@@ -39,6 +42,7 @@ export function useCases(filter: CasesFilter = {}) {
           { count: "exact" }
         )
         .is("deleted_at", null)
+        .eq("firm_id", firmId!)
         .order("created_at", { ascending: false })
         .range(from, to);
 
@@ -69,16 +73,23 @@ export function useCases(filter: CasesFilter = {}) {
         totalPages: Math.ceil((count ?? 0) / pageSize),
       };
     },
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60,
-    placeholderData: prev => prev,
+    placeholderData: (prev, previousQuery) =>
+      previousQuery?.queryKey[previousQuery.queryKey.length - 2] === (user?.id ?? null) &&
+      previousQuery?.queryKey[previousQuery.queryKey.length - 1] === firmId
+        ? prev
+        : undefined,
   });
 }
 
 // ─── Single case ─────────────────────────────────────────────────────────────
 
 export function useCase(id: string | null) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["case", id],
+    queryKey: ["case", id, user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.cases()
         .select(`
@@ -88,12 +99,13 @@ export function useCase(id: string | null) {
           assigned_lawyer:profiles!cases_assigned_to_fkey(id,full_name,role)
         `)
         .eq("id", id!)
+        .eq("firm_id", firmId!)
         .is("deleted_at", null)
         .single();
       if (error) throw error;
       return data as Case;
     },
-    enabled: !!id,
+    enabled: !!id && !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60 * 2,
   });
 }
@@ -101,17 +113,22 @@ export function useCase(id: string | null) {
 // ─── Hearings for a case ──────────────────────────────────────────────────────
 
 export function useCaseHearings(caseId: string | null) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["case-hearings", caseId],
+    queryKey: ["case-hearings", caseId, user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.hearings()
         .select("*")
         .eq("case_id", caseId!)
-        .order("hearing_date", { ascending: false });
+        .eq("firm_id", firmId!)
+        .order("hearing_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
-    enabled: !!caseId,
+    enabled: !!caseId && !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60 * 2,
   });
 }
@@ -119,17 +136,20 @@ export function useCaseHearings(caseId: string | null) {
 // ─── Case notes ───────────────────────────────────────────────────────────────
 
 export function useCaseNotes(caseId: string | null) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["case-notes", caseId],
+    queryKey: ["case-notes", caseId, user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.caseNotes()
         .select("*, author:profiles(full_name)")
         .eq("case_id", caseId!)
+        .eq("firm_id", firmId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data as CaseNote[]) ?? [];
     },
-    enabled: !!caseId,
+    enabled: !!caseId && !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60,
   });
 }
@@ -138,13 +158,15 @@ export function useCaseNotes(caseId: string | null) {
 
 export async function checkDuplicateRefNo(
   refNo: string,
+  firmId: string | null,
   excludeId?: string
 ): Promise<Case | null> {
-  if (!refNo?.trim()) return null;
+  if (!refNo?.trim() || !firmId) return null;
   let q = supabaseRaw
     .from("cases")
     .select("id,case_ref_no,plaintiff_name,defendant_name")
     .eq("case_ref_no", refNo.trim())
+    .eq("firm_id", firmId)
     .is("deleted_at", null)
     .limit(1);
   if (excludeId) q = q.neq("id", excludeId);
@@ -214,10 +236,32 @@ export function useCreateCase() {
 
 export function useUpdateCase(id: string) {
   const qc = useQueryClient();
+  const { profile } = useAuth();
   return useMutation({
-    mutationFn: async (payload: Record<string, unknown>) => {
-      const { error } = await update.case_(id, payload);
+    mutationFn: async (payload: TablesUpdate<"cases">) => {
+      if (!profile?.firm_id) {
+        throw new Error("Your account is not linked to a firm.");
+      }
+
+      if (payload.client_id) {
+        const { data: client, error: clientError } = await db.clients()
+          .select("id")
+          .eq("id", payload.client_id)
+          .eq("firm_id", profile.firm_id)
+          .maybeSingle();
+        if (clientError) throw clientError;
+        if (!client) throw new Error("Selected client not found in your firm.");
+      }
+
+      const { data: updatedCase, error } = await supabaseRaw
+        .from("cases")
+        .update(payload)
+        .eq("id", id)
+        .eq("firm_id", profile.firm_id)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!updatedCase) throw new Error("Case not found in your firm.");
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["case",  id] });

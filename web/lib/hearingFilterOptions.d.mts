@@ -14,4 +14,5 @@ export interface HearingFilterOptions {
 
 export function fetchHearingFilterOptions(
   client: SupabaseClient<Database>,
+  firmId: string,
 ): Promise<HearingFilterOptions>;

@@ -145,11 +145,22 @@
     "nextDateLabel": "Next date",
     "hearingCount": "{{count}} hearings",
     "currentProceeding": "Current Proceeding",
+    "caseDecisionStatus": "Case status / decision",
+    "runningOngoing": "Running / Ongoing",
+    "decidedInOurFavor": "Decided in Our Favor",
+    "decided": "Decided (outcome unspecified)",
+    "decidedAgainst": "Decided Against",
+    "finalDecisionNotes": "Final Proceeding / Decision Notes",
+    "decidingNote": "This case will move to Decided Cases and open reminders will be closed. No next date is required.",
+    "decisionFallbackCaseFailed": "The hearing details were saved, but the case could not be marked decided. Refresh and retry; if the issue continues, apply the Supabase decision migration.",
+    "decisionFallbackRemindersFailed": "The case is marked decided, but some of your reminders could not be closed. Refresh and retry; if the issue continues, apply the Supabase decision migration.",
     "nextProceeding": "Next Proceeding",
     "nextDate": "Next Date",
     "judge": "Judge",
     "courtNo": "Court No.",
-    "scheduledToday": "cases listed for today"
+    "scheduledToday": "cases listed for today",
+    "updateSaveFailed": "We couldn't save this hearing. Your entries are still here. Check your connection and try again; contact your administrator if it continues.",
+    "updateSaveFailedDetail": "Details: {{detail}}"
   },
   "causeList": {
     "noHearingsToExport": "No hearings to export.",

@@ -30,25 +30,30 @@ import { db }                   from "@/lib/supabase/client";
 import { formatPhoneDisplay }   from "@/lib/phone";
 import { fmtDate, isUrdu, textDir } from "@/lib/utils";
 import { useRoleGuard }         from "@/hooks/useRoleGuard";
+import { useAuth }              from "@/providers/AuthProvider";
 import type { Case }            from "@/types/supabase";
 
 // ─── Cases tab with Running / Decided sub-tabs ────────────────────────────────
 function CasesTab({ clientId }: { clientId: string }) {
   const { t }    = useTranslation();
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   const [sub, setSub] = useState<"running" | "decided">("running");
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["client-cases", clientId, sub],
+    queryKey: ["client-cases", clientId, sub, user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.cases()
         .select("*, case_type:case_types(name)")
         .eq("client_id", clientId)
+        .eq("firm_id", firmId!)
         .eq("status", sub)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data as (Case & { case_type: { name: string } | null })[]) ?? [];
     },
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60,
   });
 

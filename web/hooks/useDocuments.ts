@@ -16,18 +16,21 @@ interface DocsFilter {
   category?: string;
 }
 
-function qKey(f: DocsFilter) {
+function qKey(f: DocsFilter, userId: string | null, firmId: string | null) {
   return [
     "documents", f.clientId ?? null, f.caseId ?? null, f.filterClientId ?? null,
     f.filterCaseId ?? null, f.search ?? "", f.documentType ?? "all", f.category ?? "all",
+    userId, firmId,
   ];
 }
 
 export function useDocuments(filter: DocsFilter) {
   const { clientId, caseId, filterClientId, filterCaseId, search = "", documentType, category } = filter;
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
 
   return useQuery({
-    queryKey: qKey(filter),
+    queryKey: qKey(filter, user?.id ?? null, firmId),
     queryFn: async () => {
       let q = db.documents()
         .select(
@@ -65,14 +68,17 @@ export function useDocuments(filter: DocsFilter) {
         } | null;
       })[]) ?? [];
     },
+    enabled: !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60 * 2,
   });
 }
 
 export function useDocumentFilterOptions(enabled: boolean) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["document-filter-options"],
-    enabled,
+    queryKey: ["document-filter-options", user?.id ?? null, firmId],
+    enabled: enabled && !!user?.id && !!firmId && !profileLoading,
     queryFn: async () => {
       const pageSize = 1000;
       const [clients, cases] = await Promise.all([
@@ -81,6 +87,7 @@ export function useDocumentFilterOptions(enabled: boolean) {
           for (let from = 0; ; from += pageSize) {
             const { data, error } = await db.clients()
               .select("id,full_name")
+              .eq("firm_id", firmId!)
               .order("full_name")
               .range(from, from + pageSize - 1);
             if (error) throw error;
@@ -93,6 +100,7 @@ export function useDocumentFilterOptions(enabled: boolean) {
           for (let from = 0; ; from += pageSize) {
             const { data, error } = await db.cases()
               .select("id,case_ref_no")
+              .eq("firm_id", firmId!)
               .is("deleted_at", null)
               .order("case_ref_no")
               .range(from, from + pageSize - 1);

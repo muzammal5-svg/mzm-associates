@@ -2,22 +2,26 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db, supabaseRaw } from "@/lib/supabase/client";
+import { useAuth } from "@/providers/AuthProvider";
 import type { CaseActivityLog, CaseOutcome } from "@/types/supabase";
 
 // ─── Activity log query ───────────────────────────────────────────────────────
 
 export function useActivityLog(caseId: string | null) {
+  const { user, profile, profileLoading } = useAuth();
+  const firmId = profile?.firm_id ?? null;
   return useQuery({
-    queryKey: ["activity-log", caseId],
+    queryKey: ["activity-log", caseId, user?.id ?? null, firmId],
     queryFn: async () => {
       const { data, error } = await db.activityLog()
         .select("*")
         .eq("case_id", caseId!)
+        .eq("firm_id", firmId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data as CaseActivityLog[]) ?? [];
     },
-    enabled: !!caseId,
+    enabled: !!caseId && !!user?.id && !!firmId && !profileLoading,
     staleTime: 1000 * 60,
   });
 }
