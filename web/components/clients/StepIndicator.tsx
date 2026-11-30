@@ -27,8 +27,8 @@ export function StepIndicator({ steps, current, className }: StepIndicatorProps)
               <div
                 className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center border-2 text-xs font-bold transition-colors duration-200",
-                  done   && "bg-gold border-gold text-white",
-                  active && "bg-white border-gold text-gold",
+                  done   && "bg-gold border-gold text-navy-900",
+                  active && "bg-white border-gold text-gold-700",
                   !done && !active && "bg-white border-navy-200 text-navy-400"
                 )}
                 aria-current={active ? "step" : undefined}
@@ -37,7 +37,7 @@ export function StepIndicator({ steps, current, className }: StepIndicatorProps)
               </div>
               <span className={cn(
                 "text-[10px] font-medium whitespace-nowrap",
-                active ? "text-gold font-semibold" : done ? "text-navy-600" : "text-navy-400"
+                active ? "text-gold-700 font-semibold" : done ? "text-navy-600" : "text-navy-400"
               )}>
                 {step.label}
                 {step.optional && <span className="text-navy-400 ms-1">({t("common.optional")})</span>}

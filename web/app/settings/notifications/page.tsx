@@ -226,7 +226,7 @@ function NotificationSettingsPage() {
             <p className="mt-3 text-xs text-danger">{t("settings.vapidMissing")}</p>
           )}
         </Card>
-        <p className="text-xs text-navy-300">{t("settings.signedInFirm", { firm: firm?.name ?? "your firm" })}</p>
+        <p className="text-xs text-navy-500">{t("settings.signedInFirm", { firm: firm?.name ?? "your firm" })}</p>
       </div>
     </AppShell>
   );

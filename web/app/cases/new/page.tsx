@@ -29,13 +29,12 @@ import { useCase, useCaseHearings, useCreateCase, useUpdateCase, checkDuplicateR
 import { useSaveCaseHearingDetails } from "@/hooks/useHearings";
 import { todayKarachi }        from "@/lib/utils";
 import {
-  getPartyConfigForCaseType,
+  getPartyConfigForFromRole,
   getFromRoleSuggestions,
-  isSecondaryPartyRole,
   getMappedFromRole,
   getCaseTypeDisplayName,
-  getCaseTypeDefinition,
 } from "@/lib/caseTypeConfig";
+import { mapClientToParty, type AutoPartyValue } from "@/lib/casePartyMapping";
 import type { Client }         from "@/types/supabase";
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
@@ -105,9 +104,10 @@ function NewCasePage() {
   const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [customCols, setCustomCols] = useState<string[]>([]);
   const prefillApplied = useRef<string | null>(null);
+  const autoPartyRef = useRef<AutoPartyValue | null>(null);
 
   const {
-    register, handleSubmit, watch, control, setValue, reset, setError,
+    register, handleSubmit, watch, control, setValue, getValues, reset, setError,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -142,6 +142,7 @@ function NewCasePage() {
         next_date: "",
         next_proceeding: "",
       });
+      autoPartyRef.current = null;
       setSelectedClient(null);
       setCustomCols([]);
       prevCaseTypeIdRef.current = "";
@@ -171,6 +172,7 @@ function NewCasePage() {
       next_date: latestHearing?.next_date ?? "",
       next_proceeding: latestHearing?.next_proceeding ?? "",
     });
+    autoPartyRef.current = null;
     setCustomCols(proceedingParts.length ? [proceedingParts.join("\n\n")] : []);
     prevCaseTypeIdRef.current = editCase.case_type_id;
     prefillApplied.current = `edit:${editCaseId}`;
@@ -182,9 +184,30 @@ function NewCasePage() {
   const needsOffence = selectedType?.requires_offence ?? false;
 
   // ── Dynamic party labels derived from selected case type ──────────────────
-  const selectedDef     = getCaseTypeDefinition(selectedType?.name);
-  const partyConfig     = selectedDef?.parties ?? getPartyConfigForCaseType(selectedType?.name);
+  const partyConfig     = getPartyConfigForFromRole(currentFrom);
   const fromSuggestions = getFromRoleSuggestions(selectedType?.name);
+
+  const syncPartySelection = useCallback((client: Client | null, fromRole = getValues("From")) => {
+    const typeName = caseTypes.find(type => type.id === getValues("case_type_id"))?.name;
+    const mapped = mapClientToParty({
+      plaintiff_name: getValues("plaintiff_name") ?? "",
+      defendant_name: getValues("defendant_name") ?? "",
+    }, client, fromRole, typeName, autoPartyRef.current);
+    autoPartyRef.current = mapped.auto;
+    if (mapped.values.plaintiff_name !== getValues("plaintiff_name")) {
+      setValue("plaintiff_name", mapped.values.plaintiff_name, { shouldValidate: true });
+    }
+    if (mapped.values.defendant_name !== getValues("defendant_name")) {
+      setValue("defendant_name", mapped.values.defendant_name, { shouldValidate: true });
+    }
+  }, [caseTypes, getValues, setValue]);
+
+  // Resolve async client prefill after both the case reset and client query settle.
+  useEffect(() => {
+    const client = selectedClient?.id === clientId ? selectedClient
+      : prefilledClient?.id === clientId ? prefilledClient : null;
+    if (client) syncPartySelection(client, currentFrom);
+  }, [clientId, currentFrom, selectedClient, prefilledClient, syncPartySelection]);
 
   // Track previous case type to intelligently remap From role and sync parties
   useEffect(() => {
@@ -203,23 +226,10 @@ function NewCasePage() {
       setValue("From", remapped, { shouldValidate: true });
     }
 
-    // Auto-fill party name if client is selected
-    const client = selectedClient ?? prefilledClient;
-    if (!editCaseId && client?.full_name) {
-      if (isSecondaryPartyRole(remapped)) {
-        setValue("defendant_name", client.full_name, { shouldValidate: true });
-        if (watch("plaintiff_name") === client.full_name) {
-          setValue("plaintiff_name", "", { shouldValidate: false });
-        }
-      } else {
-        setValue("plaintiff_name", client.full_name, { shouldValidate: true });
-        if (watch("defendant_name") === client.full_name) {
-          setValue("defendant_name", "", { shouldValidate: false });
-        }
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caseTypeId]);
+    const client = selectedClient?.id === getValues("client_id") ? selectedClient
+      : prefilledClient?.id === getValues("client_id") ? prefilledClient : null;
+    if (client) syncPartySelection(client, remapped);
+  }, [caseTypeId, caseTypes, currentFrom, editCaseId, getValues, prefilledClient, selectedClient, setValue, syncPartySelection]);
 
   const checkRefNo = useCallback(async (refNo: string) => {
     if (!refNo.trim()) {
@@ -370,14 +380,8 @@ function NewCasePage() {
                   onChange={c => {
                     setSelectedClient(c);
                     field.onChange(c?.id ?? "");
-                    if (!editCaseId && c?.full_name) {
-                      const fromRole = watch("From") || "Plaintiff";
-                      if (isSecondaryPartyRole(fromRole)) {
-                        setValue("defendant_name", c.full_name, { shouldValidate: true });
-                      } else {
-                        setValue("plaintiff_name", c.full_name, { shouldValidate: true });
-                      }
-                    }
+                    autoPartyRef.current = c ? autoPartyRef.current : null;
+                    if (c) syncPartySelection(c, getValues("From"));
                   }}
                   error={errors.client_id?.message}
                 />
@@ -465,7 +469,13 @@ function NewCasePage() {
                 placeholder={t("cases.fromPlaceholder") || "e.g. Plaintiff, Defendant, Petitioner, Respondent, Appellant..."}
                 error={errors.From?.message}
                 list="from-quick-suggestions"
-                {...register("From")}
+                {...register("From", {
+                  onChange: (event) => {
+                    const client = selectedClient?.id === getValues("client_id") ? selectedClient
+                      : prefilledClient?.id === getValues("client_id") ? prefilledClient : null;
+                    if (client) syncPartySelection(client, event.target.value);
+                  },
+                })}
               />
               <datalist id="from-quick-suggestions">
                 {fromSuggestions.map(s => <option key={s} value={s} />)}
@@ -478,22 +488,10 @@ function NewCasePage() {
                     type="button"
                     onClick={() => {
                       setValue("From", suggestion, { shouldValidate: true });
+                      const client = selectedClient?.id === getValues("client_id") ? selectedClient
+                        : prefilledClient?.id === getValues("client_id") ? prefilledClient : null;
+                      if (client) syncPartySelection(client, suggestion);
 
-                      // If client is selected, auto-fill appropriate party field
-                      const client = selectedClient ?? prefilledClient;
-                      if (!editCaseId && client?.full_name) {
-                        if (isSecondaryPartyRole(suggestion)) {
-                          setValue("defendant_name", client.full_name, { shouldValidate: true });
-                          if (watch("plaintiff_name") === client.full_name) {
-                            setValue("plaintiff_name", "", { shouldValidate: false });
-                          }
-                        } else {
-                          setValue("plaintiff_name", client.full_name, { shouldValidate: true });
-                          if (watch("defendant_name") === client.full_name) {
-                            setValue("defendant_name", "", { shouldValidate: false });
-                          }
-                        }
-                      }
                     }}
                     className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition-all ${
                       currentFrom === suggestion
@@ -514,14 +512,18 @@ function NewCasePage() {
                 required
                 placeholder={partyConfig.primaryPlaceholder ?? `${partyConfig.primaryEn} Name`}
                 error={errors.plaintiff_name?.message}
-                {...register("plaintiff_name")}
+                {...register("plaintiff_name", { onChange: () => {
+                  if (autoPartyRef.current?.field === "plaintiff_name" && getValues("plaintiff_name") !== autoPartyRef.current.name) autoPartyRef.current = null;
+                } })}
               />
               <Input
                 label={`${partyConfig.secondaryEn} (${partyConfig.secondaryUr})`}
                 required
                 placeholder={partyConfig.secondaryPlaceholder ?? `${partyConfig.secondaryEn} Name`}
                 error={errors.defendant_name?.message}
-                {...register("defendant_name")}
+                {...register("defendant_name", { onChange: () => {
+                  if (autoPartyRef.current?.field === "defendant_name" && getValues("defendant_name") !== autoPartyRef.current.name) autoPartyRef.current = null;
+                } })}
               />
             </div>
 

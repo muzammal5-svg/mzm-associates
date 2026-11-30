@@ -148,7 +148,7 @@ button, a, [role="button"] {
   }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md
-           bg-gold text-white font-semibold text-sm
+           bg-gold text-navy-900 font-semibold text-sm
            hover:bg-gold-600 active:bg-gold-700
            transition-all duration-200 ease-in-out active:scale-[0.98]
            focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2

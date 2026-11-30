@@ -371,15 +371,15 @@ function DashboardPage() {
                   <div className="bg-slate-50/70 hover:bg-white border border-slate-200/70 hover:border-gold/50 rounded-xl p-3.5 transition-all duration-200 flex items-center gap-3.5 shadow-2xs hover:shadow-xs">
                     {/* Serial badge */}
                     <div className="min-w-[42px] max-w-[56px] h-10 px-2 rounded-xl bg-gold/10 border border-gold/25 flex items-center justify-center flex-shrink-0 group-hover:bg-gold/20 transition-colors overflow-hidden">
-                      <span className="text-xs font-bold text-gold font-mono truncate whitespace-nowrap">
+                      <span className="text-xs font-bold text-gold-700 font-mono truncate whitespace-nowrap">
                         {h.serial_no ? (h.serial_no.startsWith("#") ? h.serial_no : `#${h.serial_no.trim()}`) : "—"}
                       </span>
                     </div>
 
                     {/* Case parties */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-navy truncate group-hover:text-gold transition-colors">
-                        {h.plaintiff_name} <span className="text-slate-400 font-normal text-xs mx-1">{t("cases.vs")}</span> {h.defendant_name}
+                      <p className="text-sm font-semibold text-navy truncate group-hover:text-gold-700 transition-colors">
+                        {h.plaintiff_name} <span className="text-slate-500 font-normal text-xs mx-1">{t("cases.vs")}</span> {h.defendant_name}
                       </p>
                       <div className="flex items-center gap-2 text-xs text-slate-500 truncate mt-0.5">
                         {h.case_ref_no && <span className="font-mono text-gold-700 font-medium">{h.case_ref_no}</span>}
@@ -395,13 +395,13 @@ function DashboardPage() {
                         </p>
                       )}
                       {h.hearing_judge && (
-                        <p className="text-[11px] text-slate-400 truncate max-w-[140px] mt-0.5">
+                        <p className="text-[11px] text-slate-500 truncate max-w-[140px] mt-0.5">
                           {h.hearing_judge}
                         </p>
                       )}
                     </div>
 
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-gold transition-colors flex-shrink-0 rtl:rotate-180" />
+                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-gold transition-colors flex-shrink-0 rtl:rotate-180" />
                   </div>
                 </Link>
               ))}

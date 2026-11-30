@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTranslation }             from "react-i18next";
 import { useForm, Controller }        from "react-hook-form";
+import { useRef, useState }           from "react";
 import { zodResolver }                from "@hookform/resolvers/zod";
 import { z }                          from "zod";
 
@@ -22,13 +23,18 @@ import { useToast }           from "@/components/ui/Toast";
 import { useCaseTypes }       from "@/hooks/useCaseTypes";
 import { useCourts }          from "@/hooks/useCourts";
 import { useCase, useUpdateCase } from "@/hooks/useCases";
+import { useClient } from "@/hooks/useClients";
+import { ClientSearchSelect } from "@/components/cases/ClientSearchSelect";
+import type { Client } from "@/types/supabase";
 import {
-  getPartyConfigForCaseType,
+  getPartyConfigForFromRole,
   getFromRoleSuggestions,
   getCaseTypeDisplayName,
 } from "@/lib/caseTypeConfig";
+import { mapClientToParty, type AutoPartyValue } from "@/lib/casePartyMapping";
 
 const schema = z.object({
+  client_id:      z.string().min(1, "Please select a client"),
   case_ref_no:     z.string().max(80).optional().or(z.literal("")),
   plaintiff_name:  z.string().min(1),
   defendant_name:  z.string().min(1),
@@ -69,18 +75,26 @@ function EditCasePage() {
   const { data: caseTypes = [], isError: caseTypesError, refetch: refetchCaseTypes } = useCaseTypes();
   const { data: courts    = [], isError: courtsError, refetch: refetchCourts } = useCourts();
   const updateCase = useUpdateCase(id);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const autoPartyRef = useRef<AutoPartyValue | null>(null);
 
   const {
-    register, handleSubmit, watch, setValue, reset,
+    register, handleSubmit, watch, control, setValue, getValues, reset,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { From: "Plaintiff" },
   });
 
+  const clientId = watch("client_id");
+  const { data: fetchedClient } = useClient(clientId);
+
   useEffect(() => {
     if (!c) return;
+    autoPartyRef.current = null;
+    setSelectedClient(null);
     reset({
+      client_id:      c.client_id,
       case_ref_no:    c.case_ref_no,
       plaintiff_name: c.plaintiff_name,
       defendant_name: c.defendant_name,
@@ -99,12 +113,32 @@ function EditCasePage() {
   const needsOffence  = selectedType?.requires_offence ?? false;
 
   // ── Dynamic party labels derived from selected case type ──────────────────
-  const partyConfig    = getPartyConfigForCaseType(selectedType?.name);
+  const partyConfig    = getPartyConfigForFromRole(currentFrom);
   const fromSuggestions = getFromRoleSuggestions(selectedType?.name);
+
+  function syncPartySelection(client: Client | null, role = getValues("From")) {
+    const typeName = caseTypes.find(type => type.id === getValues("case_type_id"))?.name;
+    const mapped = mapClientToParty({
+      plaintiff_name: getValues("plaintiff_name") ?? "",
+      defendant_name: getValues("defendant_name") ?? "",
+    }, client, role, typeName, autoPartyRef.current);
+    autoPartyRef.current = mapped.auto;
+    if (mapped.values.plaintiff_name !== getValues("plaintiff_name")) setValue("plaintiff_name", mapped.values.plaintiff_name, { shouldValidate: true });
+    if (mapped.values.defendant_name !== getValues("defendant_name")) setValue("defendant_name", mapped.values.defendant_name, { shouldValidate: true });
+  }
+
+  useEffect(() => {
+    const client = selectedClient?.id === clientId ? selectedClient
+      : fetchedClient?.id === clientId ? fetchedClient : null;
+    if (client) syncPartySelection(client, currentFrom);
+  // Party values are read fresh via RHF getValues inside syncPartySelection.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId, currentFrom, caseTypeId, selectedClient, fetchedClient]);
 
   async function onSubmit(data: FormData) {
     try {
       await updateCase.mutateAsync({
+        client_id:      data.client_id,
         case_ref_no:    (data.case_ref_no ?? "").trim(),
         plaintiff_name: data.plaintiff_name.trim(),
         defendant_name: data.defendant_name.trim(),
@@ -138,6 +172,27 @@ function EditCasePage() {
       {courtsError && <QueryErrorState onRetry={() => void refetchCourts()} />}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="max-w-2xl mx-auto space-y-5">
         <Card>
+          <h2 className="text-sm font-semibold text-navy-400 uppercase tracking-wider mb-3">{t("clients.title")}</h2>
+          <label className="label">{t("clients.title")} <span className="text-danger ms-0.5">*</span></label>
+          <Controller
+            name="client_id"
+            control={control}
+            render={({ field }) => (
+              <ClientSearchSelect
+                value={selectedClient?.id === field.value ? selectedClient
+                  : fetchedClient?.id === field.value ? fetchedClient : null}
+                onChange={(client) => {
+                  setSelectedClient(client);
+                  field.onChange(client?.id ?? "");
+                  if (client) syncPartySelection(client, getValues("From"));
+                  else autoPartyRef.current = null;
+                }}
+                error={errors.client_id?.message}
+              />
+            )}
+          />
+        </Card>
+        <Card>
           <div className="space-y-4">
             <Input label={t("cases.caseNo")} error={errors.case_ref_no?.message}
               {...register("case_ref_no")} />
@@ -158,7 +213,11 @@ function EditCasePage() {
                 placeholder={t("cases.fromPlaceholder") || "e.g. Plaintiff, Defendant, Petitioner, Respondent..."}
                 error={errors.From?.message}
                 list="from-quick-suggestions-edit"
-                {...register("From")}
+                {...register("From", { onChange: (event) => {
+                  const client = selectedClient?.id === getValues("client_id") ? selectedClient
+                    : fetchedClient?.id === getValues("client_id") ? fetchedClient : null;
+                  if (client) syncPartySelection(client, event.target.value);
+                } })}
               />
               <datalist id="from-quick-suggestions-edit">
                 {fromSuggestions.map(s => <option key={s} value={s} />)}
@@ -169,7 +228,12 @@ function EditCasePage() {
                   <button
                     key={suggestion}
                     type="button"
-                    onClick={() => setValue("From", suggestion, { shouldValidate: true })}
+                    onClick={() => {
+                      setValue("From", suggestion, { shouldValidate: true });
+                      const client = selectedClient?.id === getValues("client_id") ? selectedClient
+                        : fetchedClient?.id === getValues("client_id") ? fetchedClient : null;
+                      if (client) syncPartySelection(client, suggestion);
+                    }}
                     className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition-all ${
                       currentFrom === suggestion
                         ? "bg-navy text-white border-navy shadow-xs"
@@ -187,14 +251,20 @@ function EditCasePage() {
               <Input
                 label={`${partyConfig.primaryEn} (${partyConfig.primaryUr})`}
                 required
+                placeholder={partyConfig.primaryPlaceholder}
                 error={errors.plaintiff_name?.message}
-                {...register("plaintiff_name")}
+                {...register("plaintiff_name", { onChange: () => {
+                  if (autoPartyRef.current?.field === "plaintiff_name" && getValues("plaintiff_name") !== autoPartyRef.current.name) autoPartyRef.current = null;
+                } })}
               />
               <Input
                 label={`${partyConfig.secondaryEn} (${partyConfig.secondaryUr})`}
                 required
+                placeholder={partyConfig.secondaryPlaceholder}
                 error={errors.defendant_name?.message}
-                {...register("defendant_name")}
+                {...register("defendant_name", { onChange: () => {
+                  if (autoPartyRef.current?.field === "defendant_name" && getValues("defendant_name") !== autoPartyRef.current.name) autoPartyRef.current = null;
+                } })}
               />
             </div>
 

@@ -66,7 +66,7 @@ export function TabTrigger({ value, children, className, count }: TabTriggerProp
         "border-b-2 -mb-px transition-colors duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
         isActive
-          ? "border-gold text-gold font-semibold"
+          ? "border-gold text-gold-700 font-semibold"
           : "border-transparent text-navy-500 font-medium hover:text-navy hover:border-navy-300",
         className
       )}

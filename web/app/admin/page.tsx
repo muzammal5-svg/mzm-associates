@@ -589,7 +589,7 @@ function AdminDashboard() {
                     onClick={() => { setPaymentFilter(st); setPaymentPage(1); }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all ${
                       paymentFilter === st
-                        ? "bg-gold text-white shadow-xs"
+                        ? "bg-gold text-navy-900 shadow-xs"
                         : "bg-white text-muted hover:text-navy border border-border"
                     }`}
                   >
@@ -773,7 +773,7 @@ function AdminDashboard() {
                     onClick={() => { setFirmFilter(st); setFirmPage(1); }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all ${
                       firmFilter === st
-                        ? "bg-gold text-white shadow-xs"
+                        ? "bg-gold text-navy-900 shadow-xs"
                         : "bg-white text-muted hover:text-navy border border-border"
                     }`}
                   >
@@ -948,7 +948,18 @@ function AdminDashboard() {
 
             <div className="grid md:grid-cols-3 gap-6">
               {plans.map((pl) => (
-                <Card key={pl.id} className="p-6 flex flex-col justify-between relative overflow-hidden">
+                <Card
+                  key={pl.id}
+                  clickable
+                  onClick={() => setEditPlan(pl)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setEditPlan(pl);
+                    }
+                  }}
+                  className="p-6 flex flex-col justify-between relative overflow-hidden"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <h4 className="font-heading font-bold text-lg text-navy">{pl.name}</h4>
@@ -975,7 +986,7 @@ function AdminDashboard() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setEditPlan(pl)}
+                      onClick={(event) => { event.stopPropagation(); setEditPlan(pl); }}
                       className="text-xs w-full"
                     >
                       <Edit className="w-3.5 h-3.5 me-1.5" />
@@ -1000,7 +1011,30 @@ function AdminDashboard() {
 
             <div className="grid md:grid-cols-3 gap-6">
               {accounts.map((acc) => (
-                <Card key={acc.id} className="p-5 flex flex-col justify-between">
+                <Card
+                  key={acc.id}
+                  clickable
+                  onClick={() => setEditAccount({
+                    ...acc,
+                    account_title: acc.account_title ?? "",
+                    account_number: acc.account_number ?? (acc as PaymentAccount & { iban?: string }).iban ?? "",
+                    instructions: acc.instructions ?? "",
+                    is_active: Boolean(acc.is_active),
+                  })}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setEditAccount({
+                        ...acc,
+                        account_title: acc.account_title ?? "",
+                        account_number: acc.account_number ?? (acc as PaymentAccount & { iban?: string }).iban ?? "",
+                        instructions: acc.instructions ?? "",
+                        is_active: Boolean(acc.is_active),
+                      });
+                    }
+                  }}
+                  className="p-5 flex flex-col justify-between"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -1042,7 +1076,16 @@ function AdminDashboard() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setEditAccount(acc)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setEditAccount({
+                          ...acc,
+                          account_title: acc.account_title ?? "",
+                          account_number: acc.account_number ?? (acc as PaymentAccount & { iban?: string }).iban ?? "",
+                          instructions: acc.instructions ?? "",
+                          is_active: Boolean(acc.is_active),
+                        });
+                      }}
                       className="text-xs w-full"
                     >
                       <Edit className="w-3.5 h-3.5 me-1.5" />

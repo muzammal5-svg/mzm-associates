@@ -21,14 +21,14 @@ export function CaseCard({ case_: c, className }: CaseCardProps) {
       <Card hover className={cn("flex items-start gap-3", className)}>
         {/* Ref no circle */}
         <div className="w-10 h-10 rounded-lg bg-gold/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <span className="text-[10px] font-bold text-gold leading-tight text-center px-1 break-all">
+          <span className="text-[10px] font-bold text-gold-700 leading-tight text-center px-1 break-all">
             {c.case_ref_no ? c.case_ref_no.slice(0, 8) : "—"}
           </span>
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-mono text-gold font-semibold">{c.case_ref_no || "—"}</p>
+          <p className="text-xs font-mono text-gold-700 font-semibold">{c.case_ref_no || "—"}</p>
           <p
             className="text-sm font-semibold text-navy mt-0.5 leading-snug line-clamp-2"
             dir={isUrdu(c.plaintiff_name) || isUrdu(c.defendant_name) ? "rtl" : "ltr"}

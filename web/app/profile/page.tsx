@@ -166,7 +166,7 @@ function ProfilePage() {
               disabled={uploadingPhoto}
               aria-label={t("profile.changePhoto")}
               {...lock}
-              className="absolute bottom-0 end-0 w-8 h-8 rounded-full bg-gold text-white flex items-center justify-center shadow-card hover:bg-gold-600 transition-colors disabled:opacity-50"
+              className="absolute bottom-0 end-0 w-8 h-8 rounded-full bg-gold text-navy-900 flex items-center justify-center shadow-card hover:bg-gold-600 transition-colors disabled:opacity-50"
             >
               <Camera className="w-4 h-4" />
             </button>

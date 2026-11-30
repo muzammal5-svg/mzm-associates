@@ -27,7 +27,7 @@ export function ClientCard({ client, caseCount, className }: ClientCardProps) {
         {/* Avatar */}
         <div className="w-11 h-11 rounded-full bg-gold/10 border border-gold/20 flex items-center justify-center flex-shrink-0">
           <span className={cn(
-            "font-bold text-gold leading-none",
+            "font-bold text-gold-700 leading-none",
             isUrdu(client.full_name) ? "font-urdu text-base" : "text-base"
           )}>
             {client.full_name.charAt(0).toUpperCase()}
@@ -70,7 +70,7 @@ export function ClientCard({ client, caseCount, className }: ClientCardProps) {
             <Badge variant="neutral" size="sm">{t("common.deactivate")}</Badge>
           )}
           {caseCount !== undefined && caseCount > 0 && (
-            <span className="flex items-center gap-1 text-xs font-semibold text-gold">
+            <span className="flex items-center gap-1 text-xs font-semibold text-gold-700">
               <Briefcase className="w-3 h-3" />
               {caseCount}
             </span>

@@ -35,7 +35,7 @@ export function LangSwitcher({ compact = false, className }: LangSwitcherProps) 
             className={cn(
               "flex-1 py-1.5 text-xs font-semibold transition-colors duration-150",
               active
-                ? "bg-gold text-white"
+                ? "bg-gold text-navy-900"
                 : "bg-white text-navy-400 hover:bg-navy-50"
             )}
           >

@@ -126,7 +126,7 @@ export function ClientSearchSelect({
                 className="w-full px-3 py-2.5 text-start hover:bg-navy-50 flex items-center gap-2 transition-colors"
               >
                 <div className="w-7 h-7 rounded-full bg-gold/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-gold">
+                  <span className="text-xs font-bold text-gold-700">
                     {c.full_name.charAt(0).toUpperCase()}
                   </span>
                 </div>

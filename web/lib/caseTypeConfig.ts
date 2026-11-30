@@ -296,12 +296,100 @@ export function getPartyConfigForCaseType(caseTypeName?: string | null): PartyRo
   return getCaseTypeDefinition(caseTypeName)?.parties ?? DEFAULT_PARTY_CONFIG;
 }
 
+/** Party labels shown below FROM; role matching is case-insensitive. */
+export function getPartyConfigForFromRole(fromRole?: string | null): PartyRoleConfig {
+  const role = fromRole?.trim().toLocaleLowerCase();
+  const configurations: Record<string, PartyRoleConfig> = {
+    plaintiff: {
+      primaryEn: "PLAINTIFF", primaryUr: "مدعی",
+      secondaryEn: "DEFENDANT", secondaryUr: "مدعا علیہ",
+      primaryPlaceholder: "Plaintiff Name", secondaryPlaceholder: "Defendant Name",
+    },
+    defendant: {
+      primaryEn: "PLAINTIFF", primaryUr: "مدعی",
+      secondaryEn: "DEFENDANT", secondaryUr: "مدعا علیہ",
+      primaryPlaceholder: "Plaintiff Name", secondaryPlaceholder: "Defendant Name",
+    },
+    petitioner: {
+      primaryEn: "PETITIONER", primaryUr: "سائل",
+      secondaryEn: "RESPONDENT", secondaryUr: "مسئول علیہ",
+      primaryPlaceholder: "Petitioner Name", secondaryPlaceholder: "Respondent Name",
+    },
+    respondent: {
+      primaryEn: "PETITIONER", primaryUr: "سائل",
+      secondaryEn: "RESPONDENT", secondaryUr: "مسئول علیہ",
+      primaryPlaceholder: "Petitioner Name", secondaryPlaceholder: "Respondent Name",
+    },
+    appellant: {
+      primaryEn: "APPELLANT", primaryUr: "اپیل کنندہ",
+      secondaryEn: "RESPONDENT", secondaryUr: "مسئول علیہ",
+      primaryPlaceholder: "Appellant Name", secondaryPlaceholder: "Respondent Name",
+    },
+    accused: {
+      primaryEn: "STATE / COMPLAINANT", primaryUr: "سرکار / مستغیث",
+      secondaryEn: "ACCUSED", secondaryUr: "ملزم",
+      primaryPlaceholder: "State / Complainant", secondaryPlaceholder: "Accused Name",
+    },
+    state: {
+      primaryEn: "STATE / COMPLAINANT", primaryUr: "سرکار / مستغیث",
+      secondaryEn: "ACCUSED", secondaryUr: "ملزم",
+      primaryPlaceholder: "The State / Complainant", secondaryPlaceholder: "Accused Name",
+    },
+    complainant: {
+      primaryEn: "COMPLAINANT", primaryUr: "مستغیث",
+      secondaryEn: "ACCUSED", secondaryUr: "ملزم",
+      primaryPlaceholder: "Complainant Name", secondaryPlaceholder: "Accused Name",
+    },
+    "decree-holder": {
+      primaryEn: "DECREE-HOLDER", primaryUr: "ڈگری دار",
+      secondaryEn: "JUDGMENT-DEBTOR", secondaryUr: "مدیون ڈگری",
+      primaryPlaceholder: "Decree-holder Name", secondaryPlaceholder: "Judgment-debtor Name",
+    },
+    "judgment-debtor": {
+      primaryEn: "DECREE-HOLDER", primaryUr: "ڈگری دار",
+      secondaryEn: "JUDGMENT-DEBTOR", secondaryUr: "مدیون ڈگری",
+      primaryPlaceholder: "Decree-holder Name", secondaryPlaceholder: "Judgment-debtor Name",
+    },
+    applicant: {
+      primaryEn: "APPLICANT", primaryUr: "درخواست گزار",
+      secondaryEn: "RESPONDENT", secondaryUr: "مسئول علیہ",
+      primaryPlaceholder: "Applicant Name", secondaryPlaceholder: "Respondent Name",
+    },
+    claimant: {
+      primaryEn: "CLAIMANT", primaryUr: "دعویدار",
+      secondaryEn: "RESPONDENT", secondaryUr: "مسئول علیہ",
+      primaryPlaceholder: "Claimant Name", secondaryPlaceholder: "Respondent Name",
+    },
+  };
+
+  return role && configurations[role] ? configurations[role] : {
+    primaryEn: "FIRST PARTY / PETITIONER", primaryUr: "پہلا فریق / سائل",
+    secondaryEn: "SECOND PARTY / RESPONDENT", secondaryUr: "دوسرا فریق / جواب دہندہ",
+    primaryPlaceholder: "First party / petitioner name",
+    secondaryPlaceholder: "Second party / respondent name",
+  };
+}
+
 /**
  * Returns true if the given "From" role corresponds to the opposing/secondary party.
  */
 export function isSecondaryPartyRole(role?: string | null): boolean {
   if (!role) return false;
   return SECONDARY_PARTY_ROLE_SET.has(role.trim().toLowerCase());
+}
+
+/** Resolve a FROM role against the selected case type before using common fallbacks. */
+export function getPartySideForFromRole(
+  role?: string | null,
+  caseTypeName?: string | null
+): "primary" | "secondary" {
+  const normalized = role?.trim().toLocaleLowerCase();
+  if (!normalized) return "primary";
+
+  const parties = getPartyConfigForCaseType(caseTypeName);
+  if (normalized === parties.secondaryEn.trim().toLocaleLowerCase()) return "secondary";
+  if (normalized === parties.primaryEn.trim().toLocaleLowerCase()) return "primary";
+  return isSecondaryPartyRole(normalized) ? "secondary" : "primary";
 }
 
 /**

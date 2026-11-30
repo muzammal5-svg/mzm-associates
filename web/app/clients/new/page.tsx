@@ -315,7 +315,7 @@ function AddClientPage() {
         {step === 1 && createdId && (
           <Card>
             <h2 className="text-sm font-semibold text-navy mb-4">
-              {t("documents.uploadTitle")} <span className="text-navy-300 font-normal">({t("common.optional")})</span>
+              {t("documents.uploadTitle")} <span className="text-navy-500 font-normal">({t("common.optional")})</span>
             </h2>
             <DocumentUploader
               clientId={createdId}

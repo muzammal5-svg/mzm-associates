@@ -176,7 +176,7 @@ function RemindersPage() {
           <button
             type="button"
             onClick={() => setShowForm(v => !v)}
-            className="self-end sm:self-auto px-3.5 py-2 rounded-xl bg-gold text-white font-semibold text-xs shadow-gold hover:bg-gold-600 transition-all flex items-center gap-1.5 active:scale-95"
+            className="self-end sm:self-auto px-3.5 py-2 rounded-xl bg-gold text-navy-900 font-semibold text-xs shadow-gold hover:bg-gold-600 transition-all flex items-center gap-1.5 active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>{showForm ? t("common.cancel") : (t("reminders.add") || "Add Reminder")}</span>
@@ -194,7 +194,7 @@ function RemindersPage() {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-500 hover:text-slate-700 p-1"
                 aria-label={t("common.close")}
               >
                 <X className="w-4 h-4" />
@@ -320,7 +320,7 @@ function RemindersPage() {
                   <div className="flex items-start gap-4">
                     {/* Date Pill */}
                     <div className={`w-[76px] shrink-0 rounded-xl p-2 text-center ${
-                      daysLeft === 0 ? "bg-danger text-white" : daysLeft !== null && daysLeft <= 3 ? "bg-gold text-white" : "bg-navy-50 text-navy"
+                      daysLeft === 0 ? "bg-danger text-white" : daysLeft !== null && daysLeft <= 3 ? "bg-gold text-navy-900" : "bg-navy-50 text-navy"
                     }`}>
                       <p className="text-sm font-bold leading-tight">
                         {nextDate ? fmtDate(nextDate) : t("reminders.dateUnavailable")}
@@ -333,11 +333,11 @@ function RemindersPage() {
                       {reminder.case ? (
                         <>
                           <p className="text-sm font-semibold text-navy truncate">
-                            {reminder.case.plaintiff_name} <span className="text-slate-400 font-normal text-xs mx-1">{t("cases.vs")}</span> {reminder.case.defendant_name}
+                            {reminder.case.plaintiff_name} <span className="text-slate-500 font-normal text-xs mx-1">{t("cases.vs")}</span> {reminder.case.defendant_name}
                           </p>
                           <div className="flex items-center gap-2 flex-wrap text-xs">
                             {reminder.case.case_ref_no && (
-                              <span className="font-mono text-gold font-medium">
+                              <span className="font-mono text-gold-700 font-medium">
                                 {reminder.case.case_ref_no}
                               </span>
                             )}
@@ -357,7 +357,7 @@ function RemindersPage() {
                       {/* Custom "From" Display */}
                       {(customFrom || reminder.case?.representing) && (
                         <div className="pt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
-                          <span className="text-slate-400 font-normal">{t("reminders.From") || "From"}:</span>
+                          <span className="text-slate-500 font-normal">{t("reminders.From") || "From"}:</span>
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-gold/10 text-gold-800 border border-gold/25 font-medium text-[11px]">
                             {customFrom || (reminder.case?.representing === "plaintiff" ? t("cases.plaintiff") : reminder.case?.representing === "defendant" ? t("cases.defendant") : reminder.case?.representing)}
                           </span>
@@ -366,7 +366,7 @@ function RemindersPage() {
 
                       {reminder.case?.client?.full_name && (
                         <p className="text-xs text-slate-500 font-medium flex items-center gap-1">
-                          <User className="w-3 h-3 text-slate-400" />
+                          <User className="w-3 h-3 text-slate-500" />
                           <span>{t("reminders.client")}: {reminder.case.client.full_name}</span>
                         </p>
                       )}

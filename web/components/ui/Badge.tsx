@@ -8,14 +8,14 @@ export type BadgeVariant =
   | "neutral" | "purple";
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
-  gold:    "bg-gold/15 text-gold-200 border border-gold/30",
-  navy:    "bg-white/10 text-white/80 border border-white/20",
-  success: "bg-success/15 text-success-200 border border-success/30",
-  danger:  "bg-danger/15 text-danger border border-danger/30",
-  warning: "bg-warning/15 text-warning border border-warning/30",
-  info:    "bg-info/15 text-info border border-info/30",
-  neutral: "bg-white/10 text-white/70 border border-white/15",
-  purple:  "bg-purple/15 text-purple-200 border border-purple/30",
+  gold:    "bg-amber-50 text-amber-900 border border-amber-200",
+  navy:    "bg-slate-100 text-slate-800 border border-slate-200",
+  success: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+  danger:  "bg-red-50 text-red-800 border border-red-200",
+  warning: "bg-amber-50 text-amber-900 border border-amber-200",
+  info:    "bg-blue-50 text-blue-800 border border-blue-200",
+  neutral: "bg-slate-100 text-slate-700 border border-slate-200",
+  purple:  "bg-purple-50 text-purple-800 border border-purple-200",
 };
 
 interface BadgeProps {

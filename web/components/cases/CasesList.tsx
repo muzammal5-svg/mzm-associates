@@ -131,7 +131,7 @@ export function CasesList({ status, title }: CasesListProps) {
                 {
                   key: "ref",
                   header: t("cases.caseNo"),
-                  render: c => <span className="font-mono text-xs font-semibold text-gold">{c.case_ref_no || "—"}</span>,
+                  render: c => <span className="font-mono text-xs font-semibold text-gold-700">{c.case_ref_no || "—"}</span>,
                   width: "140px",
                 },
                 {

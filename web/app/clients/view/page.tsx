@@ -98,7 +98,7 @@ function CasesTab({ clientId }: { clientId: string }) {
             <Link key={c.id} href={`/cases/view?id=${c.id}`}>
               <Card hover className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-mono text-gold font-semibold">{c.case_ref_no || "—"}</p>
+                  <p className="text-xs font-mono text-gold-700 font-semibold">{c.case_ref_no || "—"}</p>
                   <p
                     className="text-sm font-medium text-navy truncate mt-0.5"
                     dir={textDir(c.plaintiff_name)}
@@ -198,7 +198,7 @@ if (!client) return <AppShell showBack><EmptyState title={t("common.clientNotFou
         {/* Profile header */}
         <Card className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-gold/10 border-2 border-gold/20 flex items-center justify-center flex-shrink-0">
-            <span className={`text-2xl font-bold text-gold leading-none ${isUrdu(client.full_name) ? "font-urdu" : ""}`}>
+            <span className={`text-2xl font-bold text-gold-700 leading-none ${isUrdu(client.full_name) ? "font-urdu" : ""}`}>
               {client.full_name.charAt(0).toUpperCase()}
             </span>
           </div>

@@ -32,9 +32,9 @@ export function EmptyState({
         <Icon className="w-6 h-6 text-gold" aria-hidden="true" />
       </div>
       <div className="space-y-1">
-        <p className="font-semibold text-white text-base">{title}</p>
+        <p className="font-semibold text-navy-700 text-base">{title}</p>
         {body && (
-          <p className="text-sm text-white/60 max-w-xs mx-auto leading-relaxed">{body}</p>
+          <p className="text-sm text-muted max-w-xs mx-auto leading-relaxed">{body}</p>
         )}
       </div>
       {action && <div className="mt-2">{action}</div>}
