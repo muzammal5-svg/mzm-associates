@@ -30,7 +30,7 @@ import { LangSwitcher } from "@/components/shared/LangSwitcher";
 import { useRoleGuard } from "@/hooks/useRoleGuard";
 import { useAuth } from "@/providers/AuthProvider";
 import { useSubscriptionAccess } from "@/hooks/useSubscriptionAccess";
-import { saasRpc } from "@/lib/supabase/saas";
+import { supabase } from "@/lib/supabase/client";
 
 function SettingsPage() {
   const { t } = useTranslation();
@@ -47,8 +47,16 @@ function SettingsPage() {
     if (deleteInput !== "DELETE") return;
     setIsDeleting(true);
     try {
-      const { error } = await saasRpc.deleteOwnAccount();
-      if (error) throw error;
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Sign in again before deleting this account.");
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || t("common.error"));
       toast.success(t("settings.deleteSuccess"));
       await signOut();
       router.replace("/");

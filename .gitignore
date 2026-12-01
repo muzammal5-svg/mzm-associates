@@ -27,8 +27,16 @@ web/dist/
 web/android/
 web/ios/
 
-# Android TWA & Keystores (NEVER commit signing keys or keystores)
-android-twa/
+# Android TWA source may be committed; never commit signing keys, credentials, or build output.
+android-twa/android.keystore
+android-twa/keystore-details.txt
+android-twa/local.properties
+android-twa/.gradle/
+android-twa/.gradle-user-home/
+android-twa/**/build/
+android-twa/node_modules/
+android-twa/app-release*.aab
+android-twa/app-release*.apk
 *.keystore
 *.jks
 

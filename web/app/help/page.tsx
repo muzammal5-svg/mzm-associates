@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppShell }   from "@/components/layout/AppShell";
 import { RouteGuard } from "@/components/shared/RouteGuard";
 import { Card }       from "@/components/ui/Card";
-import { HelpCircle, Youtube, Mail, Phone, MessageCircle, MapPin, ExternalLink } from "lucide-react";
+import { HelpCircle, Youtube, Mail, Phone, MessageCircle, MapPin, ExternalLink, Lightbulb } from "lucide-react";
 import { SITE, whatsappLink, phoneLink } from "@/lib/siteConfig";
+import { FeedbackModal } from "@/components/feedback/FeedbackModal";
 
 export default function HelpPage() {
   const { t } = useTranslation();
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   return (
     <RouteGuard>
@@ -102,7 +105,49 @@ export default function HelpPage() {
             </div>
           </Card>
 
+          {/* ── Send Feedback Card ── */}
+          <Card className="p-6 md:p-8 bg-gradient-to-br from-blue-500/5 via-white to-gold/5 border-blue-500/20">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-start">
+              <div className="w-16 h-16 rounded-2xl bg-blue-600/10 border border-blue-600/20 flex items-center justify-center flex-shrink-0 text-blue-600">
+                <Lightbulb className="w-9 h-9" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full mb-1">
+                  Feature Requests & Ideas
+                </span>
+                <h2 className="text-xl font-heading font-bold text-navy">
+                  {t("more.sendFeedback") || "Send Feedback & Suggestions"}
+                </h2>
+                <p className="text-sm text-navy-600 mt-1.5 leading-relaxed">
+                  {t("more.sendFeedbackDesc") || "Have an idea to improve Daily Diary MZM? We'd love to hear your suggestions and feedback. Help shape the future of the app."}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3 justify-center sm:justify-start">
+                  <button
+                    onClick={() => setShowFeedbackModal(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors shadow-sm"
+                  >
+                    <Lightbulb className="w-4 h-4" />
+                    <span>{t("more.openFeedback") || "Send Feedback"}</span>
+                  </button>
+                  <a
+                    href="/feedback"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-medium text-sm transition-colors"
+                  >
+                    <span>{t("more.feedbackPage") || "Full Form"}</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </Card>
+
         </div>
+
+        {/* Feedback Modal */}
+        <FeedbackModal
+          open={showFeedbackModal}
+          onClose={() => setShowFeedbackModal(false)}
+        />
       </AppShell>
     </RouteGuard>
   );

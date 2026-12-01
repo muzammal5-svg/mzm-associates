@@ -1,0 +1,60 @@
+{
+  "packageId": "com.mzm.dailydiary",
+  "host": "www.dailydiary-mzm.com",
+  "name": "MZM Daily Diary",
+  "launcherName": "DailyDiary MZM",
+  "display": "standalone",
+  "themeColor": "#0B1B3A",
+  "themeColorDark": "#000000",
+  "navigationColor": "#0B1B3A",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#0B1B3A",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://www.dailydiary-mzm.com/icons/icon-512.png",
+  "maskableIconUrl": "https://www.dailydiary-mzm.com/icons/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.1",
+  "appVersionCode": 3,
+  "shortcuts": [
+    {
+      "name": "Today's Cause List",
+      "shortName": "Cause List",
+      "url": "https://www.dailydiary-mzm.com/cause-list/",
+      "chosenIconUrl": "https://www.dailydiary-mzm.com/icons/icon-96.png"
+    },
+    {
+      "name": "New Case",
+      "shortName": "New Case",
+      "url": "https://www.dailydiary-mzm.com/cases/new/",
+      "chosenIconUrl": "https://www.dailydiary-mzm.com/icons/icon-96.png"
+    }
+  ],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://www.dailydiary-mzm.com/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://www.dailydiary-mzm.com/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.1"
+}

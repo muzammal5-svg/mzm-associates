@@ -68,6 +68,15 @@ export default function PrivacyPolicyPage() {
                   <li>
                     <strong className="text-navy">Device &amp; Notification Identifiers:</strong> Web Push notification endpoints and device tokens necessary to deliver automated hearing reminders and cause list alerts.
                   </li>
+                  <li>
+                    <strong className="text-navy">Authentication &amp; Profile Data:</strong> Email address, mobile number used for account verification, account identifiers, password authentication handled by Supabase, and professional profile and chamber details.
+                  </li>
+                  <li>
+                    <strong className="text-navy">Billing &amp; Payment Records:</strong> Subscription plan, payment method, amount, transaction/reference number, payment status, and any receipt or payment-slip image you upload. The app&apos;s manual payment flow does not ask for card numbers or banking login credentials.
+                  </li>
+                  <li>
+                    <strong className="text-navy">Usage &amp; Diagnostics:</strong> Vercel Analytics is enabled in the web app and may process page-view and performance/diagnostic data, such as browser and device context, to understand and improve app performance.
+                  </li>
                 </ul>
               </section>
 
@@ -86,6 +95,8 @@ export default function PrivacyPolicyPage() {
                   <li>Allowing authorized advocates and clerks within a verified chamber to collaborate on case records securely.</li>
                   <li>Securely storing and indexing case documents for fast retrieval during court appearances.</li>
                   <li>Providing account authentication, session management, and preventing unauthorized chamber access.</li>
+                  <li>Processing subscription administration, manual payment verification, and billing support.</li>
+                  <li>Measuring site usage and performance through Vercel Analytics to maintain and improve the service.</li>
                 </ul>
                 <div className="rounded-lg bg-amber-50/80 border border-amber-200/60 p-4 text-xs text-amber-900">
                   <strong>Zero Commercial Sale Policy:</strong> We do NOT sell, rent, lease, or monetize advocate or client personal data to third parties, data brokers, or advertisers. We do NOT run third-party advertising networks inside MZM Daily Diary.
@@ -128,9 +139,11 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <ul className="list-disc space-y-2 pl-5 text-slate-600">
                   <li><strong className="text-navy">Supabase:</strong> Cloud database, authentication, and secure encrypted file storage.</li>
-                  <li><strong className="text-navy">Vercel:</strong> Edge network hosting and application runtime.</li>
-                  <li><strong className="text-navy">Web Push / Firebase:</strong> Delivering instant court date push notifications to your mobile device.</li>
+                  <li><strong className="text-navy">Vercel:</strong> Edge network hosting, application runtime, and the Vercel Analytics package enabled by the app.</li>
+                  <li><strong className="text-navy">Web Push / Firebase:</strong> Delivering court-date push notifications using browser push endpoints and, where configured, Firebase device-token delivery.</li>
+                  <li><strong className="text-navy">Authentication and messaging providers:</strong> Supabase handles authentication and email/phone verification flows. Any configured email, SMS, or push delivery provider processes the contact/device information needed to deliver that message.</li>
                 </ul>
+                <p className="text-xs text-slate-600">These providers process data to operate the service on our behalf. We do not sell legal, profile, client, or billing records for advertising.</p>
               </section>
 
               {/* 5. Data Retention & Deletion */}
@@ -140,10 +153,10 @@ export default function PrivacyPolicyPage() {
                   <h2 className="font-heading text-lg font-bold">5. Data Retention &amp; Permanent Deletion Rights</h2>
                 </div>
                 <p>
-                  We retain case records and user information for as long as your law firm maintains an active subscription or account with MZM Daily Diary.
+                  Account and firm records are retained while the account or firm remains active. When a verified deletion is completed, the sign-in identity and applicable account data are removed. Deleting a sole-owner firm also removes that firm&apos;s cases, clients, hearings, documents, billing records, and uploaded payment slips. Shared firm records remain with the firm when an individual member leaves; an owner cannot delete the firm while other members remain. Deletion is permanent and cannot be undone.
                 </p>
                 <p>
-                  In compliance with the <strong>Google Play Data Safety Policy</strong>, users have the absolute right to request permanent deletion of their account and all associated personal and case data at any time.
+                  Users can request deletion in the app&apos;s Settings or verify their account and submit deletion at the public <Link href="/delete-account" className="font-semibold text-navy underline">Account &amp; Data Deletion page</Link>. If a record must be retained to meet a legal obligation, we will restrict it to that purpose and retain it only for the required period.
                 </p>
                 <div className="mt-3">
                   <Link

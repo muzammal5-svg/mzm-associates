@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import {
   CheckSquare, BellRing, Settings, HelpCircle,
   LogOut, ChevronRight, User, ShieldCheck, CreditCard,
-  Calendar, FileText, BookOpen, List, FolderOpen, Youtube,
+  Calendar, FileText, BookOpen, List, FolderOpen, Youtube, Lightbulb,
 } from "lucide-react";
 import { AppShell }    from "@/components/layout/AppShell";
 import { RouteGuard }  from "@/components/shared/RouteGuard";
@@ -92,6 +92,11 @@ function MorePage() {
       label: t("more.help"),
       href:  "/help",
       icon:  HelpCircle,
+    },
+    {
+      label: t("more.feedback") || "Send Feedback",
+      href:  "/feedback",
+      icon:  Lightbulb,
     },
   ];
 
