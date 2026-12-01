@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { Lightbulb } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 
@@ -18,12 +17,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
       open={open}
       onClose={onClose}
       size="lg"
-      title={
-        <div className="flex items-center gap-2">
-          <Lightbulb className="w-5 h-5 text-gold" />
-          <span>{t("feedback.title") || "Send Feedback"}</span>
-        </div>
-      }
+      title={t("feedback.title") || "Send Feedback"}
     >
       <div className="space-y-4">
         <p className="text-sm text-navy-600">
