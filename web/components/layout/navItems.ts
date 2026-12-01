@@ -28,6 +28,6 @@ export const SIDEBAR_NAV: NavItem[] = [
   { key: "reminders",     href: "/reminders",      icon: "Bell",            mobileVisible: false, sidebarSection: "main" },
   { key: "decided",       href: "/cases/decided",  icon: "CheckSquare",     mobileVisible: false, sidebarSection: "more" },
   { key: "notifications", href: "/notifications",  icon: "BellRing",        mobileVisible: false, sidebarSection: "more" },
-  { key: "feedback",      href: "/feedback",       icon: "Lightbulb",       mobileVisible: false, sidebarSection: "more" },
+  { key: "feedback",      href: "/feedback",       icon: "MessageCircle",   mobileVisible: false, sidebarSection: "more" },
   { key: "settings",      href: "/settings",       icon: "Settings",        mobileVisible: false, sidebarSection: "more" },
 ];
