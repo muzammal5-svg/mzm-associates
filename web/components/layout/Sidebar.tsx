@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Calendar, Briefcase, Users,
   FolderOpen, Bell, CheckSquare, BellRing,
   Settings, LogOut, ChevronRight, List, ShieldCheck, FileText, BookOpen,
-  Phone, ChevronLeft, Sparkles,
+  Phone, ChevronLeft, Sparkles, MessageCircle,
 } from "lucide-react";
 import { Logo }           from "@/components/shared/Logo";
 import { LangSwitcher }   from "@/components/shared/LangSwitcher";
@@ -21,7 +21,7 @@ import { SIDEBAR_NAV }    from "./navItems";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard, Calendar, Briefcase, Users,
-  FolderOpen, Bell, CheckSquare, BellRing, Settings, List, FileText, BookOpen, Sparkles,
+  FolderOpen, Bell, CheckSquare, BellRing, Settings, List, FileText, BookOpen, Sparkles, MessageCircle,
 };
 
 export function Sidebar() {
