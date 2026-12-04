@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Trash2,
   CreditCard,
+  MessageSquare,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -104,6 +105,14 @@ function SettingsPage() {
                 </Badge>
                 <ChevronRight className="w-4 h-4 text-navy-400 group-hover:text-gold transition-colors" />
               </div>
+            </Link>
+            <Link
+              href="/feedback"
+              className="flex items-center gap-3 px-4 py-3.5 hover:bg-navy-50/50 transition-colors group"
+            >
+              <MessageSquare className="w-4 h-4 text-navy-400 group-hover:text-gold transition-colors" />
+              <span className="flex-1 text-sm font-semibold text-navy">Feedback</span>
+              <ChevronRight className="w-4 h-4 text-navy-400 group-hover:text-gold transition-colors" />
             </Link>
             <Link
               href="/settings/notifications"

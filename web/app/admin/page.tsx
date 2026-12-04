@@ -25,6 +25,7 @@ import {
   Power,
   Calendar,
   Users,
+  MessageSquare,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { saasDb, saasRpc } from "@/lib/supabase/saas";
+import { FeedbackReceiver } from "@/components/feedback/FeedbackReceiver";
 import type {
   Plan,
   Subscription,
@@ -51,7 +53,7 @@ import type {
   PaymentStatus,
 } from "@/types/saas";
 
-type AdminTab = "payments" | "firms" | "plans" | "accounts" | "settings" | "audit";
+type AdminTab = "payments" | "firms" | "plans" | "accounts" | "settings" | "audit" | "feedback";
 
 interface FirmWithSub {
   id: string;
@@ -539,6 +541,7 @@ function AdminDashboard() {
               { id: "accounts", label: "Payment Accounts", icon: Wallet, count: accounts.length },
               { id: "settings", label: "SaaS Settings", icon: Sliders, count: settings.length },
               { id: "audit", label: "Audit Events", icon: History, count: events.length },
+              { id: "feedback", label: "Feedback Receiver", icon: MessageSquare, count: 0 },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -1248,6 +1251,8 @@ function AdminDashboard() {
           </div>
         </Modal>
       )}
+
+      {activeTab === "feedback" && <FeedbackReceiver />}
 
       {/* MODAL: Reject Payment with Note */}
       {rejectPaymentId && (

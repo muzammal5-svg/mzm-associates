@@ -564,6 +564,72 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback: {
+        Row: {
+          admin_reply: string | null
+          created_at: string | null
+          email: string
+          firm_id: string | null
+          id: string
+          message: string
+          name: string
+          replied_at: string | null
+          replied_by: string | null
+          status: string | null
+          subject: string
+          suggestions: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          admin_reply?: string | null
+          created_at?: string | null
+          email: string
+          firm_id?: string | null
+          id?: string
+          message: string
+          name: string
+          replied_at?: string | null
+          replied_by?: string | null
+          status?: string | null
+          subject: string
+          suggestions?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          admin_reply?: string | null
+          created_at?: string | null
+          email?: string
+          firm_id?: string | null
+          id?: string
+          message?: string
+          name?: string
+          replied_at?: string | null
+          replied_by?: string | null
+          status?: string | null
+          subject?: string
+          suggestions?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_firm_id_fkey"
+            columns: ["firm_id"]
+            isOneToOne: false
+            referencedRelation: "firms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_replied_by_fkey"
+            columns: ["replied_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hearings: {
         Row: {
           case_id: string
@@ -1388,6 +1454,7 @@ export type SubscriptionStatus = Database["public"]["Enums"]["subscription_statu
 
 export type Firm = Tables<"firms">
 export type Profile = Tables<"profiles">
+export type Feedback = Tables<"feedback">
 export type Client = Tables<"clients">
 export type CaseType = Tables<"case_types">
 export type Court = Tables<"courts">

@@ -3,6 +3,12 @@
 ## Overview
 This document describes the complete feedback and suggestion feature added to the Daily Diary MZM application, along with the email system configuration.
 
+### In-app feedback history and Super Admin replies
+
+The existing feedback form now associates each submission with the authenticated profile and its registered firm. Firm users can view their submissions and replies at `/feedback`. Platform Super Admins can inspect submissions and save replies in the Feedback Receiver tab under `/admin`.
+
+Apply the additive migration `supabase/migrations/20261204000000_feedback_replies.sql` after the original feedback table migration. It adds firm/reply fields and replaces the legacy feedback policies with profile-verified Super Admin and owner-only access. The original form submission email notifications remain optional.
+
 ---
 
 ## 1. EMAIL CONFIGURATION
@@ -298,7 +304,7 @@ npm run start
 
 Possible improvements:
 - [ ] Add attachment support for feedback files
-- [ ] Create admin dashboard to view/respond to feedback
+- [x] Create admin dashboard to view/respond to feedback
 - [ ] Add feedback categories/tags
 - [ ] Implement email templates for better styling
 - [ ] Add rate limiting to prevent spam

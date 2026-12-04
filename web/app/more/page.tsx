@@ -78,6 +78,11 @@ function MorePage() {
       badge: unreadCount,
     },
     {
+      label: t("nav.feedback") || "Feedback",
+      href:  "/feedback",
+      icon:  Lightbulb,
+    },
+    {
       label: t("more.settings"),
       href:  "/settings",
       icon:  Settings,
@@ -92,11 +97,6 @@ function MorePage() {
       label: t("more.help"),
       href:  "/help",
       icon:  HelpCircle,
-    },
-    {
-      label: t("more.feedback") || "Send Feedback",
-      href:  "/feedback",
-      icon:  Lightbulb,
     },
   ];
 

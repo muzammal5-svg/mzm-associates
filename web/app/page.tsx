@@ -7,7 +7,7 @@ import {
   UserPlus, Briefcase, Calendar, List, Bell,
   CheckSquare, Users, BellRing, Settings,
   FolderOpen, ChevronRight, Plus, CalendarCheck, Scale, Gavel, Clock,
-  FileText,
+  FileText, MessageSquare,
 } from "lucide-react";
 
 import { AppShell }          from "@/components/layout/AppShell";
@@ -126,6 +126,14 @@ function useServices(counts: ReturnType<typeof useDashboardCounts>["data"]) {
       href:  "/settings",
       icon:  Settings,
       color: "bg-gray-50 text-gray-600",
+      badge: 0,
+    },
+    {
+      key:   "feedback",
+      label: t("services.feedback"),
+      href:  "/feedback",
+      icon:  MessageSquare,
+      color: "bg-gold-50 text-gold",
       badge: 0,
     },
   ];

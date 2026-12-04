@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/providers/AuthProvider";
-import { SITE } from "@/lib/siteConfig";
+import { supabase } from "@/lib/supabase/client";
 
 interface FeedbackFormProps {
   onSuccess?: () => void;
@@ -16,10 +16,8 @@ interface FeedbackFormProps {
 
 export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { profile, firm } = useAuth();
   const [formData, setFormData] = useState({
-    name: user?.user_metadata?.full_name || "",
-    email: user?.email || "",
     subject: "",
     message: "",
     suggestions: "",
@@ -39,21 +37,26 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.email || !formData.subject || !formData.message) {
-      toast.error(t("common.requiredFields") || "Please fill in all required fields");
+    if (!formData.message.trim()) {
+      toast.error("Please enter your feedback message.");
       return;
     }
 
     setLoading(true);
 
     try {
-      // Call the feedback API
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Sign in to submit feedback.");
+
       const response = await fetch("/api/feedback/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
           subject: formData.subject,
           message: formData.message,
           suggestions: formData.suggestions,
@@ -62,7 +65,7 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Failed to submit feedback");
+        throw new Error(error.error || error.message || "Failed to submit feedback");
       }
 
       setSubmitted(true);
@@ -74,8 +77,6 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
       // Reset form after 2 seconds
       setTimeout(() => {
         setFormData({
-          name: user?.user_metadata?.full_name || "",
-          email: user?.email || "",
           subject: "",
           message: "",
           suggestions: "",
@@ -130,28 +131,9 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Name */}
-      <Input
-        label={t("feedback.name") || "Your Name"}
-        name="name"
-        value={formData.name}
-        onChange={handleChange}
-        placeholder={t("feedback.namePlaceholder") || "Enter your name"}
-        variant={variant}
-        required
-      />
-
-      {/* Email */}
-      <Input
-        label={t("feedback.email") || "Email Address"}
-        type="email"
-        name="email"
-        value={formData.email}
-        onChange={handleChange}
-        placeholder={t("feedback.emailPlaceholder") || "your@email.com"}
-        variant={variant}
-        required
-      />
+      <div className={`rounded-xl border px-4 py-3 text-sm ${isDark ? "border-white/10 bg-white/5 text-white/80" : "border-navy-100 bg-navy-50 text-navy-600"}`}>
+        Submitted as {profile?.full_name || "your account"} from {firm?.name || "your registered firm"}.
+      </div>
 
       {/* Subject */}
       <Input
@@ -159,9 +141,9 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
         name="subject"
         value={formData.subject}
         onChange={handleChange}
-        placeholder={t("feedback.subjectPlaceholder") || "What's your feedback about?"}
+        placeholder={t("feedback.subjectPlaceholder") || "What's your feedback about? (optional)"}
         variant={variant}
-        required
+        maxLength={160}
       />
 
       {/* Message */}
@@ -186,6 +168,7 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
           }
           rows={5}
           required
+          maxLength={10000}
           className={
             isDark
               ? "textarea-dark min-h-[120px] resize-none"
@@ -212,6 +195,7 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
             "Any specific features or improvements you'd like to see?"
           }
           rows={4}
+          maxLength={10000}
           className={
             isDark
               ? "textarea-dark min-h-[100px] resize-none"
@@ -247,7 +231,7 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
             }`}
           >
             {t("feedback.infoDesc") ||
-              `We read every suggestion and use your feedback to make Daily Diary MZM better. We'll respond to your email at ${formData.email} within 24-48 hours.`}
+              "We read every suggestion and use your feedback to make Daily Diary MZM better. Replies will appear here in your feedback history."}
           </p>
         </div>
       </div>
@@ -262,7 +246,7 @@ export function FeedbackForm({ onSuccess, variant = "light" }: FeedbackFormProps
         {loading ? (
           <>
             <div className="w-4 h-4 border-2 border-transparent border-t-current rounded-full animate-spin me-2" />
-            {t("common.sending") || "Sending..."}
+            Submitting...
           </>
         ) : (
           <>
