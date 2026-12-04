@@ -187,9 +187,9 @@ Deno.serve(async request => {
     tokensByUser.set(row.user_id, entries);
   }
 
-  const vapidPublic = Deno.env.get("VAPID_PUBLIC_KEY") ?? Deno.env.get("NEXT_PUBLIC_VAPID_PUBLIC_KEY");
+  const vapidPublic = Deno.env.get("VAPID_PUBLIC_KEY");
   const vapidPrivate = Deno.env.get("VAPID_PRIVATE_KEY");
-  const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@dailydiary-mzm.com";
+  const vapidSubject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@mzm.pk";
   if (vapidPublic && vapidPrivate) webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
   const firebaseProjectId = Deno.env.get("FIREBASE_PROJECT_ID");
