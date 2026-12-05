@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation }   from "react-i18next";
 import { useForm }          from "react-hook-form";
 import { zodResolver }      from "@hookform/resolvers/zod";
@@ -70,6 +70,15 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
   const toast       = useToast();
   const update      = useUpdateHearing();
   const initializedRow = useRef<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    updateViewport();
+    mediaQuery.addEventListener("change", updateViewport);
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
 
   const {
     register, handleSubmit, reset, watch,
@@ -238,29 +247,25 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
     </form>
   );
 
-  return (
-    <>
-      {/* Mobile: bottom sheet */}
-      <BottomSheet
-        open={isOpen}
-        onClose={onClose}
-        title={t("common.updateHearing")}
-        snapPoints="auto"
-        className="md:hidden"
-      >
-        {formContent}
-      </BottomSheet>
-
-      {/* Desktop: modal */}
-      <Modal
-        open={isOpen}
-        onClose={onClose}
-        title={t("common.updateHearing")}
-        size="md"
-        className="hidden md:flex"
-      >
-        {formContent}
-      </Modal>
-    </>
+  return isMobile ? (
+    <BottomSheet
+      open={isOpen}
+      onClose={onClose}
+      title={t("common.updateHearing")}
+      snapPoints="auto"
+      className="md:hidden"
+    >
+      {formContent}
+    </BottomSheet>
+  ) : (
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title={t("common.updateHearing")}
+      size="md"
+      className="hidden md:flex"
+    >
+      {formContent}
+    </Modal>
   );
 }
