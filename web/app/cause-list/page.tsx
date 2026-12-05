@@ -11,6 +11,7 @@ import { addDays, parseISO, format } from "date-fns";
 import { AppShell }       from "@/components/layout/AppShell";
 import { RouteGuard }     from "@/components/shared/RouteGuard";
 import { Button }         from "@/components/ui/Button";
+import { DatePicker }     from "@/components/ui/DatePicker";
 import { QueryErrorState } from "@/components/ui/QueryErrorState";
 import { CauseListView }  from "@/components/cases/CauseListView";
 import { useCauseList }   from "@/hooks/useHearings";
@@ -154,6 +155,19 @@ function CauseListPage() {
               <ChevronRight className="w-4 h-4 rtl:rotate-180" />
             </button>
           </div>
+
+          <DatePicker
+            id="cause-list-date"
+            aria-label={t("hearings.nextDateLabel", { defaultValue: "Cause list date" })}
+            value={date}
+            onChange={event => {
+              if (!event.target.value) return;
+              setDate(event.target.value);
+              setPage(1);
+            }}
+            containerClassName="w-44"
+            className="text-sm"
+          />
 
           {!isToday && (
             <button

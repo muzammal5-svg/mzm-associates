@@ -325,44 +325,29 @@ try {
     return `case ${created.id} and first hearing created together; forced invalid-date failure left no case`;
   });
 
-  await check("F atomic hearing update and date guard", async () => {
+  await check("F atomic hearing update accepts past next dates", async () => {
     const fixture = await createCase({ ref: `S2-HEARING-${crypto.randomUUID()}` });
     const oldDate = dateOffset(todayKarachi(), -30);
     const oldHearing = await createHearing(fixture.id, {
       hearingDate: oldDate,
       currentProceeding: null,
     });
-    const { error: badDateError } = await clients.lawyer.client.rpc("update_hearing", {
-      p_hearing_id: oldHearing,
-      p_current_proceeding: "Should roll back",
-      p_next_proceeding: null,
-      p_next_date: oldDate,
-      p_serial_no: null,
-      p_judge_name: null,
-      p_court_no: null,
-    });
-    assert(badDateError, "Next date equal to hearing date was accepted.");
-    const { data: afterFailure } = await admin.from("hearings")
-      .select("id,current_proceeding").eq("case_id", fixture.id);
-    assert(afterFailure.length === 1 && afterFailure[0].current_proceeding === null, "Failed update left partial hearing changes.");
-
-    const nextDate = dateOffset(todayKarachi(), 12);
     const { data: newRow, error } = await clients.lawyer.client.rpc("update_hearing", {
       p_hearing_id: oldHearing,
       p_current_proceeding: "Evidence recorded",
       p_next_proceeding: "Cross examination",
-      p_next_date: nextDate,
+      p_next_date: oldDate,
       p_serial_no: "S2",
       p_judge_name: null,
       p_court_no: null,
     });
-    assert(!error, `Valid update_hearing failed${error ? `: ${error.message}` : ""}`);
+    assert(!error, `Past-date update_hearing failed${error ? `: ${error.message}` : ""}`);
     const returned = Array.isArray(newRow) ? newRow[0] : newRow;
     if (returned?.id) fixtureIds.hearings.push(returned.id);
     const { data: rows } = await admin.from("hearings").select("id,current_proceeding,next_date").eq("case_id", fixture.id);
     assert(rows.length === 2 && rows.find(row => row.id === oldHearing)?.current_proceeding === "Evidence recorded", "Old hearing was not completed or new hearing missing.");
-    assert(rows.some(row => row.next_date === nextDate), "New hearing next date is incorrect.");
-    return `valid update created second hearing and completed old row; equal-date rejection left one unchanged row`;
+    assert(rows.some(row => row.next_date === oldDate), "Past next date was not saved.");
+    return `past next date ${oldDate} was saved and the old hearing completed`;
   });
 
   await check("G deterministic latest view and decided filters", async () => {

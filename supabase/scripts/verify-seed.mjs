@@ -77,7 +77,6 @@ async function getMetrics(client, today) {
       (SELECT count(*)::int FROM public.hearings h, bounds b WHERE h.hearing_date = b.plus10) AS hearing_date_plus10,
       (SELECT count(*)::int FROM public.hearings h, bounds b WHERE h.hearing_date = b.plus11) AS hearing_date_plus11,
       (SELECT count(*)::int FROM public.hearings h, bounds b WHERE h.hearing_date < b.today) AS hearing_date_past,
-      (SELECT count(*)::int FROM public.hearings WHERE next_date <= hearing_date) AS invalid_date_order,
       (SELECT count(*)::int FROM public.cases WHERE decision_date IS NOT NULL AND outcome IS NOT NULL) AS decided_cases,
       (SELECT count(*)::int FROM public.cases c WHERE NOT EXISTS
         (SELECT 1 FROM public.hearings h WHERE h.case_id = c.id)) AS cases_missing_hearing,
@@ -147,7 +146,6 @@ async function main() {
       ['hearing_date_plus10', metrics.hearing_date_plus10, Number(metrics.hearing_date_plus10) >= 1],
       ['hearing_date_plus11', metrics.hearing_date_plus11, Number(metrics.hearing_date_plus11) >= 1],
       ['hearing_date_past', metrics.hearing_date_past, Number(metrics.hearing_date_past) >= 3],
-      ['invalid_date_order', metrics.invalid_date_order, Number(metrics.invalid_date_order) === 0],
       ['urdu_case_party_names', metrics.urdu_cases, Number(metrics.urdu_cases) >= 3],
       ['decided_cases_with_data', metrics.decided_cases, Number(metrics.decided_cases) >= 3],
       ['every_case_has_hearing', metrics.cases_missing_hearing, Number(metrics.cases_missing_hearing) === 0],

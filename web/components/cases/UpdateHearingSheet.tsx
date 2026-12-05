@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation }   from "react-i18next";
 import { useForm }          from "react-hook-form";
 import { zodResolver }      from "@hookform/resolvers/zod";
@@ -31,6 +31,14 @@ const schema = z.object({
   next_proceeding:    z.string().optional(),
   judge_change:       z.string().optional(),
   court_change:       z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.decision_status === "running" && !data.next_date?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["next_date"],
+      message: "Required",
+    });
+  }
 });
 
 const DEFAULT_COURT_SUGGESTIONS = [
@@ -61,42 +69,31 @@ export function UpdateHearingSheet({ row, onClose }: UpdateHearingSheetProps) {
   const { t }       = useTranslation();
   const toast       = useToast();
   const update      = useUpdateHearing();
-  const currentHearingDate = row?.hearing_date;
-  const formSchema = useMemo(
-    () => schema.superRefine((data, ctx) => {
-      if (data.decision_status !== "running") return;
-      if (!data.next_date || !/^\d{4}-\d{2}-\d{2}$/.test(data.next_date)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["next_date"],
-          message: "Enter a valid next date",
-        });
-      } else if (currentHearingDate && data.next_date <= currentHearingDate) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["next_date"],
-          message: "Next date must be after the current hearing date",
-        });
-      }
-    }),
-    [currentHearingDate]
-  );
+  const initializedRow = useRef<string | null>(null);
 
   const {
     register, handleSubmit, reset, watch,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(schema),
     defaultValues: { decision_status: "running" },
   });
   const decisionStatus = watch("decision_status");
   const isDeciding = decisionStatus !== "running";
 
   useEffect(() => {
-    if (!row?.case_id) return;
+    if (!row?.case_id) {
+      initializedRow.current = null;
+      return;
+    }
+    const rowKey = `${row.case_id}:${row.hearing_id ?? row.hearing_date ?? ""}`;
+    if (initializedRow.current === rowKey) return;
+    initializedRow.current = rowKey;
     reset({
+      current_proceeding: "",
       serial_no:     row.serial_no ?? "",
       decision_status: "running",
+      next_date: "",
       judge_change:  row.hearing_judge ?? row.case_judge ?? "",
       court_change:  row.hearing_court_no ?? row.case_court_no ?? "",
     });

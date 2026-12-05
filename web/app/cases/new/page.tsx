@@ -107,7 +107,7 @@ function NewCasePage() {
   const autoPartyRef = useRef<AutoPartyValue | null>(null);
 
   const {
-    register, handleSubmit, watch, control, setValue, getValues, reset, setError,
+    register, handleSubmit, watch, control, setValue, getValues, reset,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -248,10 +248,6 @@ function NewCasePage() {
 
   async function onSubmit(data: FormData) {
     if (!profile) return;
-    if (!editCaseId && data.next_date && data.next_date < todayKarachi()) {
-      setError("next_date", { message: "Next date cannot be in the past" });
-      return;
-    }
 
     try {
       const refNo = (data.case_ref_no ?? "").trim();

@@ -75,6 +75,7 @@ function EditCasePage() {
   const { data: caseTypes = [], isError: caseTypesError, refetch: refetchCaseTypes } = useCaseTypes();
   const { data: courts    = [], isError: courtsError, refetch: refetchCourts } = useCourts();
   const updateCase = useUpdateCase(id);
+  const initializedCaseId = useRef<string | null>(null);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const autoPartyRef = useRef<AutoPartyValue | null>(null);
 
@@ -91,6 +92,8 @@ function EditCasePage() {
 
   useEffect(() => {
     if (!c) return;
+    if (initializedCaseId.current === c.id) return;
+    initializedCaseId.current = c.id;
     autoPartyRef.current = null;
     setSelectedClient(null);
     reset({
@@ -102,7 +105,7 @@ function EditCasePage() {
       case_type_id:   c.case_type_id,
       offence:        c.offence ?? "",
       court_no:       c.court_no ?? "",
-      fresh_diary:    c.judge_name ?? "",
+      fresh_diary:    /^\d{4}-\d{2}-\d{2}$/.test(c.judge_name ?? "") ? c.judge_name! : "",
       description:    c.description ?? "",
     });
   }, [c, reset]);
@@ -137,6 +140,7 @@ function EditCasePage() {
 
   async function onSubmit(data: FormData) {
     try {
+      const judgeNameIsFreshDiary = /^\d{4}-\d{2}-\d{2}$/.test(c?.judge_name ?? "");
       await updateCase.mutateAsync({
         client_id:      data.client_id,
         case_ref_no:    (data.case_ref_no ?? "").trim(),
@@ -146,7 +150,7 @@ function EditCasePage() {
         case_type_id:   data.case_type_id,
         offence:        needsOffence ? (data.offence || null) : null,
         court_no:       data.court_no || null,
-        judge_name:     data.fresh_diary || null,
+        judge_name:     data.fresh_diary || (judgeNameIsFreshDiary ? null : c?.judge_name ?? null),
         description:    data.description || null,
       });
       toast.success(t("common.caseUpdated"));

@@ -8,8 +8,8 @@ describe("getHearingSaveErrorDetail", () => {
   it("reads PostgREST errors, which are plain objects rather than Error instances", () => {
     expect(getHearingSaveErrorDetail({
       code: "23514",
-      message: "Next date must be after the current hearing date.",
-    })).toBe("Next date must be after the current hearing date.");
+      message: "Hearing update failed.",
+    })).toBe("Hearing update failed.");
   });
 
   it("reads standard errors and safely ignores errors without a message", () => {
