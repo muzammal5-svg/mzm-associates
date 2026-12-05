@@ -130,6 +130,7 @@
     "fatherHusbandName": "Father / Husband Name",
     "cnic": "CNIC",
     "phone": "Phone",
+    "phonePlaceholder": "e.g. +44 7700 900077 or 0300 1234567",
     "whatsapp": "WhatsApp",
     "email": "Email",
     "address": "Address",

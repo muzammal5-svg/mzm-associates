@@ -38,8 +38,12 @@ export function useClients(filter: ClientsFilter = {}) {
       if (search.trim()) {
         // pg_trgm via ilike; searches name, CNIC, phone
         const s = `%${search.trim()}%`;
+        const phoneSearch = normalisePhone(search);
+        const phoneSearchFilters = phoneSearch
+          ? `,phone.ilike.%${phoneSearch}%,whatsapp.ilike.%${phoneSearch}%`
+          : "";
         q = q.or(
-          `full_name.ilike.${s},cnic.ilike.${s},phone.ilike.${s},whatsapp.ilike.${s}`
+          `full_name.ilike.${s},cnic.ilike.${s},phone.ilike.${s},whatsapp.ilike.${s}${phoneSearchFilters}`
         );
       }
 

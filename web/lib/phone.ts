@@ -1,36 +1,37 @@
-/**
- * Pakistani phone number utilities.
- * Accepted formats: 03001234567 | +923001234567 | 923001234567
- * Stored as E.164: +923001234567
- */
+/** Phone number utilities that preserve country prefixes and local dialing formats. */
 
-/** Strip everything except digits and leading + */
+/** Strip visual separators while preserving digits and a leading country-code +. */
 export function stripPhone(value: string): string {
-  return value.replace(/[^\d+]/g, "");
+  return value.trim().replace(/[^\d+]/g, "");
 }
 
-/** Normalise to E.164 (+92XXXXXXXXXX) */
+/** Remove visual separators without inferring or changing a country code. */
 export function normalisePhone(value: string): string {
-  const stripped = stripPhone(value);
-  if (stripped.startsWith("+92")) return stripped;
-  if (stripped.startsWith("92"))  return `+${stripped}`;
-  if (stripped.startsWith("0"))   return `+92${stripped.slice(1)}`;
-  return stripped; // unknown format — store as-is
+  return stripPhone(value);
 }
 
-/** Display as 0300-1234567 */
-export function formatPhoneDisplay(e164: string): string {
-  const local = e164.replace(/^\+92/, "0");
-  if (local.length === 11) {
-    return `${local.slice(0, 4)}-${local.slice(4)}`;
+/** Accept international and local formats with 7–18 digits and common separators. */
+export function isValidPhone(value: string): boolean {
+  const phone = value.trim();
+  if (!phone || !/^\+?[\d\s().-]+$/.test(phone)) return false;
+
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 18) return false;
+
+  let parentheses = 0;
+  for (const character of phone) {
+    if (character === "(") parentheses += 1;
+    if (character === ")") {
+      parentheses -= 1;
+      if (parentheses < 0) return false;
+    }
   }
-  return e164;
+  return parentheses === 0;
 }
 
-/** Zod-compatible validator */
-export function isValidPkPhone(value: string): boolean {
-  const n = normalisePhone(value);
-  return /^\+923\d{9}$/.test(n);
+/** Phone numbers are stored separator-free; display the value without country assumptions. */
+export function formatPhoneDisplay(phone: string): string {
+  return phone;
 }
 
 /** CNIC utilities — format: 35201-1234567-1 */

@@ -106,7 +106,7 @@ function AddClientPage() {
     setSaving(true);
     try {
       const phone    = normalisePhone(data.phone);
-      const whatsapp = data.whatsapp_same ? phone : (data.whatsapp ? normalisePhone(data.whatsapp) : null);
+      const whatsapp = data.whatsapp_same ? phone : (data.whatsapp?.trim() ? normalisePhone(data.whatsapp) : null);
 
       const { data: row, error } = await insert.client({
         firm_id:             profile.firm_id,
@@ -230,7 +230,7 @@ function AddClientPage() {
                 label={t("clients.phone")}
                 required
                 type="tel"
-                placeholder="+92 300 1234567"
+                placeholder={t("clients.phonePlaceholder")}
                 error={errors.phone?.message}
                 {...register("phone", { onBlur: runDupCheck })}
               />
@@ -249,7 +249,7 @@ function AddClientPage() {
                 <Input
                   label={t("clients.whatsapp")}
                   type="tel"
-                  placeholder="+92 300 1234567"
+                  placeholder={t("clients.phonePlaceholder")}
                   error={errors.whatsapp?.message}
                   {...register("whatsapp")}
                 />

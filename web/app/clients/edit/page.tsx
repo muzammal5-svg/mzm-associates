@@ -90,7 +90,7 @@ function EditClientPage() {
 
   async function onSubmit(data: ClientStep1Data) {
     const phone    = normalisePhone(data.phone);
-    const whatsapp = data.whatsapp_same ? phone : (data.whatsapp ? normalisePhone(data.whatsapp) : null);
+    const whatsapp = data.whatsapp_same ? phone : (data.whatsapp?.trim() ? normalisePhone(data.whatsapp) : null);
 
     try {
       await updateClient.mutateAsync({
@@ -143,7 +143,7 @@ function EditClientPage() {
               {errors.cnic && <p className="text-danger text-xs">{errors.cnic.message}</p>}
             </div>
 
-            <Input label={t("clients.phone")} required type="tel" placeholder="+92 300 1234567"
+            <Input label={t("clients.phone")} required type="tel" placeholder={t("clients.phonePlaceholder")}
               error={errors.phone?.message}
               {...register("phone", { onBlur: runDupCheck })} />
 
@@ -154,7 +154,7 @@ function EditClientPage() {
             </label>
 
             {!whatsappSame && (
-              <Input label={t("clients.whatsapp")} type="tel" placeholder="+92 300 1234567"
+              <Input label={t("clients.whatsapp")} type="tel" placeholder={t("clients.phonePlaceholder")}
                 error={errors.whatsapp?.message} {...register("whatsapp")} />
             )}
 
